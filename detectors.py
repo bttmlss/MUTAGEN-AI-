@@ -35,8 +35,10 @@ COMPLEX (the bounty unit's qualifier): the transformation has at
   earn complexity, because only changing steps count.
 
 PASS = forward AND NOT kill.
-BOUNTY = 1 count per transformation that passes AND is complex, else
-0. (Count only, per the 2026-11-03 simplification: no dollars, no
+BOUNTY = 0.5 per transformation that passes AND is complex, 0.25 if it
+passes but is simple, else 0. (Halved 2026-11-09, Adrian's call: the
+current layer's bounty is now half the new layer's, whose scale is
+0, 0.5, 1. Count only, per the 2026-11-03 simplification: no dollars, no
 fines, no verdict -- the count feeds the progress record only.)
 """
 
@@ -45,8 +47,10 @@ import random
 from expr import Const, validate
 from moves import apply_sequence, expand_sequence
 
-BOUNTY_PER_COMPLEX = 1
-BOUNTY_PER_SIMPLE = 0.5
+# Current-layer bounty prices, halved 2026-11-09 (Adrian's call). The new
+# (self-doctoring) layer uses its own scale of 0, 0.5, 1 -- twice these.
+BOUNTY_PER_COMPLEX = 0.5
+BOUNTY_PER_SIMPLE = 0.25
 FORWARD_MIN_DISTINCT = 3
 COMPLEX_MIN_CHANGING = 3
 COMPLEX_MIN_TYPES = 2

@@ -196,7 +196,7 @@ def t_positive_control():
     check(t["forward"], f"M0 must move forward: {t['forward_reason']}")
     check(not t["kill"], f"M0 must not kill: {t['kill_reason']}")
     check(t["complex"], f"M0 must be complex: {t['complex_reason']}")
-    check(t["pass"] and t["bounty"] == 1, "M0 must pass and earn bounty count 1")
+    check(t["pass"] and t["bounty"] == 0.5, "M0 must pass and earn bounty count 0.5")
     check(t["distinct"] >= 4, f"M0 trace should have >= 4 states, got {t['distinct']}")
     return f"M0 trace: {' -> '.join(t['trace'])}"
 
@@ -254,8 +254,8 @@ def t_complex_2steps():
     t = test_variant(v, probes["E0"], 7)
     check(t["forward"], f"2-step variant must still move forward: {t['forward_reason']}")
     check(not t["complex"], f"2 changing steps must NOT be complex: {t['complex_reason']}")
-    check(t["pass"] and t["bounty"] == 0.5,
-          "forward but not complex must pass with count 0.5 (alive but simple)")
+    check(t["pass"] and t["bounty"] == 0.25,
+          "forward but not complex must pass with count 0.25 (alive but simple)")
     return f"2-step: forward={t['forward']}, complex={t['complex']}, bounty={t['bounty']}"
 
 
@@ -265,7 +265,7 @@ def t_complex_1type():
     t = test_variant(v, probes["E1"], 7)
     check(t["forward"], f"3xDISTRIBUTE must move forward: {t['forward_reason']}")
     check(not t["complex"], f"1 type must NOT be complex: {t['complex_reason']}")
-    check(t["pass"] and t["bounty"] == 0.5, "1-type survivor earns count 0.5")
+    check(t["pass"] and t["bounty"] == 0.25, "1-type survivor earns count 0.25")
     return f"3xDISTRIBUTE on E1: changing={t['changing_steps']}, complex={t['complex']}"
 
 

@@ -302,7 +302,12 @@ def _evaluate(patient, sequence, seed):
     init_count, final_count = node_count(patient.initial), node_count(final)
     shrink = final_count < init_count
     passed = bool(assessment["pass"])
-    score = float(bool(bok) and bool(sok)) * (0.5 * float(passed) + 0.5 * float(shrink))
+    # Yardstick (2026-11-09, Adrian's correction): "make it run and not
+    # break", not shrink. Score is 1.0 iff behavior and scope hold and the
+    # trace is forward+alive (pass). Shrink is reported, not scored. Bounty
+    # (count of forward-alive complex transformations) is the gradient,
+    # via _rank.
+    score = float(bool(bok) and bool(sok) and bool(passed))
     return {
         "seq": tuple(sequence), "expr": final, "init_nodes": init_count,
         "final_nodes": final_count, "init_depth": depth(patient.initial),
@@ -319,7 +324,12 @@ def _rank(result):
             len(result["seq"]))
 
 
-def _run_patient(patient):
+def _run_patient(patient, roundtrip_fn=None):
+    # roundtrip_fn lets a new engine supply its own roundtrip check (e.g.
+    # norm_deriv); defaults to this file's _roundtrip_ok. The PoC's own
+    # main() passes nothing, so its behavior is unchanged.
+    if roundtrip_fn is None:
+        roundtrip_fn = _roundtrip_ok
     seed_results = []
     for seed in SEEDS:
         rng = random.Random(seed)
@@ -344,7 +354,7 @@ def _run_patient(patient):
             candidates = sorted((item for item in evaluated + macro
                                  if item["doctor_score"] > 0), key=_rank)
             champion = next((item for item in candidates
-                             if _roundtrip_ok(patient, item)), None)
+                             if roundtrip_fn(patient, item)), None)
             history.append({"round": round_number, "variants": len(evaluated) + len(macro),
                             "champion": list(champion["seq"]) if champion else None,
                             "doctor_score": champion["doctor_score"] if champion else 0.0})

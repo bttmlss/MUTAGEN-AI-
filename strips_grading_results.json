@@ -1,0 +1,397 @@
+{
+  "shapes_seed": 20261109,
+  "engines": {
+    "translator": {
+      "raw_compact": {
+        "seq": [
+          "MACRO5",
+          "MACRO3",
+          "MACRO5",
+          "MACRO9",
+          "MACRO5",
+          "ADD_CANCEL",
+          "MACRO5",
+          "MACRO8",
+          "MACRO3",
+          "COLLECT"
+        ],
+        "seed": 11,
+        "doctor_score": 1.0,
+        "bounty": 1.0,
+        "axes": {
+          "A": 5,
+          "B": 9,
+          "C": 5,
+          "D": 1
+        },
+        "vector": [
+          5,
+          9,
+          5,
+          1
+        ],
+        "combined": 225,
+        "raw_strips": {
+          "A": 0.4286,
+          "B": 0.9286,
+          "C": 0.4157,
+          "D": -0.297
+        }
+      },
+      "raw_symmetry": {
+        "seq": [
+          "MACRO6",
+          "MACRO5",
+          "MACRO5",
+          "MACRO3",
+          "MACRO12",
+          "MACRO10",
+          "MACRO5",
+          "INLINE_LET",
+          "MACRO6",
+          "ADD_CANCEL",
+          "MACRO3",
+          "MACRO9",
+          "COLLECT"
+        ],
+        "seed": 11,
+        "doctor_score": 1.0,
+        "bounty": 1.0,
+        "axes": {
+          "A": 2,
+          "B": 7,
+          "C": 8,
+          "D": 1
+        },
+        "vector": [
+          2,
+          7,
+          8,
+          1
+        ],
+        "combined": 112,
+        "raw_strips": {
+          "A": 0.1071,
+          "B": 0.6429,
+          "C": 0.7529,
+          "D": 0.0489
+        }
+      },
+      "preset_total": {
+        "seq": [
+          "BRANCH_FOLD",
+          "MACRO3",
+          "MACRO3",
+          "MACRO3",
+          "EXTRACT_CSE",
+          "MACRO3",
+          "MACRO12",
+          "MACRO9",
+          "MACRO6",
+          "MACRO14",
+          "MACRO12",
+          "MACRO3",
+          "COLLECT"
+        ],
+        "seed": 11,
+        "doctor_score": 1.0,
+        "bounty": 1.0,
+        "axes": {
+          "A": 1,
+          "B": 6,
+          "C": 7,
+          "D": 1
+        },
+        "vector": [
+          1,
+          6,
+          7,
+          1
+        ],
+        "combined": 42,
+        "raw_strips": {
+          "A": 0.0,
+          "B": 0.5,
+          "C": 0.6886,
+          "D": -0.296
+        }
+      },
+      "norm_pow": {
+        "seq": [
+          "MACRO3",
+          "MACRO10",
+          "FACTOR",
+          "MACRO11",
+          "MACRO5",
+          "MACRO3",
+          "MACRO6",
+          "MACRO4",
+          "MACRO9",
+          "COLLECT"
+        ],
+        "seed": 22,
+        "doctor_score": 1.0,
+        "bounty": 1.0,
+        "axes": {
+          "A": 6,
+          "B": 10,
+          "C": 5,
+          "D": 1
+        },
+        "vector": [
+          6,
+          10,
+          5,
+          1
+        ],
+        "combined": 300,
+        "raw_strips": {
+          "A": 0.5,
+          "B": 1.0,
+          "C": 0.4871,
+          "D": 0.0182
+        }
+      }
+    },
+    "shape": {
+      "raw_compact": {
+        "seq": [
+          "MACRO5",
+          "MACRO3",
+          "MACRO5",
+          "MACRO9",
+          "MACRO5",
+          "ADD_CANCEL",
+          "MACRO5",
+          "MACRO8",
+          "MACRO3",
+          "COLLECT"
+        ],
+        "seed": 11,
+        "doctor_score": 1.0,
+        "bounty": 1.0,
+        "axes": {
+          "A": 5,
+          "B": 9,
+          "C": 5,
+          "D": 1
+        },
+        "vector": [
+          5,
+          9,
+          5,
+          1
+        ],
+        "combined": 225,
+        "raw_strips": {
+          "A": 0.4286,
+          "B": 0.9286,
+          "C": 0.4157,
+          "D": -0.297
+        }
+      },
+      "raw_symmetry": {
+        "seq": [
+          "MACRO6",
+          "MACRO5",
+          "MACRO5",
+          "MACRO3",
+          "MACRO12",
+          "MACRO10",
+          "MACRO5",
+          "INLINE_LET",
+          "MACRO6",
+          "ADD_CANCEL",
+          "MACRO3",
+          "MACRO9",
+          "COLLECT"
+        ],
+        "seed": 11,
+        "doctor_score": 1.0,
+        "bounty": 1.0,
+        "axes": {
+          "A": 2,
+          "B": 7,
+          "C": 8,
+          "D": 1
+        },
+        "vector": [
+          2,
+          7,
+          8,
+          1
+        ],
+        "combined": 112,
+        "raw_strips": {
+          "A": 0.1071,
+          "B": 0.6429,
+          "C": 0.7529,
+          "D": 0.0489
+        }
+      },
+      "preset_total": {
+        "seq": [
+          "BRANCH_FOLD",
+          "MACRO3",
+          "MACRO3",
+          "MACRO3",
+          "EXTRACT_CSE",
+          "MACRO3",
+          "MACRO12",
+          "MACRO9",
+          "MACRO6",
+          "MACRO14",
+          "MACRO12",
+          "MACRO3",
+          "COLLECT"
+        ],
+        "seed": 11,
+        "doctor_score": 1.0,
+        "bounty": 1.0,
+        "axes": {
+          "A": 1,
+          "B": 6,
+          "C": 7,
+          "D": 1
+        },
+        "vector": [
+          1,
+          6,
+          7,
+          1
+        ],
+        "combined": 42,
+        "raw_strips": {
+          "A": 0.0,
+          "B": 0.5,
+          "C": 0.6886,
+          "D": -0.296
+        }
+      }
+    },
+    "expr_core": {
+      "norm_deriv": {
+        "seq": [
+          "EXPAND_POW",
+          "DIFF_SQUARES",
+          "FACTOR",
+          "MACRO5",
+          "MACRO5",
+          "MACRO3",
+          "COLLECT",
+          "MACRO8",
+          "MACRO6",
+          "MACRO12"
+        ],
+        "seed": 11,
+        "doctor_score": 1.0,
+        "bounty": 1.0,
+        "axes": {
+          "A": 2,
+          "B": 6,
+          "C": 7,
+          "D": 1
+        },
+        "vector": [
+          2,
+          6,
+          7,
+          1
+        ],
+        "combined": 84,
+        "raw_strips": {
+          "A": 0.0714,
+          "B": 0.5714,
+          "C": 0.7129,
+          "D": 0.0223
+        }
+      },
+      "norm_pow": {
+        "seq": [
+          "MACRO3",
+          "MACRO10",
+          "FACTOR",
+          "MACRO11",
+          "MACRO5",
+          "MACRO3",
+          "MACRO6",
+          "MACRO4",
+          "MACRO9",
+          "COLLECT"
+        ],
+        "seed": 22,
+        "doctor_score": 1.0,
+        "bounty": 1.0,
+        "axes": {
+          "A": 6,
+          "B": 10,
+          "C": 5,
+          "D": 1
+        },
+        "vector": [
+          6,
+          10,
+          5,
+          1
+        ],
+        "combined": 300,
+        "raw_strips": {
+          "A": 0.5,
+          "B": 1.0,
+          "C": 0.4871,
+          "D": 0.0182
+        }
+      }
+    }
+  },
+  "baselines": {
+    "M0": {
+      "seq": [
+        "EXPAND_POW",
+        "DISTRIBUTE",
+        "COLLECT"
+      ],
+      "axes": {
+        "A": 4,
+        "B": 9,
+        "C": 6,
+        "D": 1
+      },
+      "vector": [
+        4,
+        9,
+        6,
+        1
+      ],
+      "combined": 216,
+      "raw_strips": {
+        "A": 0.3214,
+        "B": 0.8523,
+        "C": 0.57,
+        "D": 0.0266
+      }
+    },
+    "empty": {
+      "seq": [],
+      "axes": {
+        "A": 1,
+        "B": 1,
+        "C": 7,
+        "D": 1
+      },
+      "vector": [
+        1,
+        1,
+        7,
+        1
+      ],
+      "combined": 7,
+      "raw_strips": {
+        "A": 0.0,
+        "B": 0.0,
+        "C": 0.6886,
+        "D": 0.0
+      }
+    }
+  }
+}
