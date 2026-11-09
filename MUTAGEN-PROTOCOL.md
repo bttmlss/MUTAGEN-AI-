@@ -2596,3 +2596,14 @@ pure backup untouched; Claude's NX package untouched):
   mini-suite (norm_pow CSE recovery + 3 shape_fitness blocks) vs
   norm_pow + raw_compact only; (b) Gemini builds run_self_doctor_poc.py
   vs Muse builds it from the spec.
+
+- DECISION (Adrian, 2026-11-09 ~14:33 EST): full 4-patient mini-suite
+  AND Gemini builds the PoC runner (Muse verifies against the golden
+  harness). Build brief mutagen-self-doctoring-build-brief-2026-11-09.md
+  + v2 bundle mutagen-self-doctoring-for-gemini-v2.zip handed to Adrian.
+  Acceptance bar: all 4 patients run 6 rounds x 3 seeds; behavior_ok =
+  scope_ok = 1.0 on every champion; expected shrink on at least 3 of 4
+  (raw_compact 20->14, raw_symmetry 35->24, preset_total 58->46, norm_pow
+  un-factored 34->27); every back-translated Python compiles with zero
+  unbound names; runner is a new file only, no existing file modified.
+  Awaiting Gemini's build.
