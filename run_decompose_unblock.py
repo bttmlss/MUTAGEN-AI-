@@ -38,10 +38,10 @@ from types import SimpleNamespace
 import numpy as np
 
 import run_self_doctor_poc as poc
-from run_self_doctor_poc import (AstBridge, Patient, _compile_and_check,
+from run_self_doctor_poc import (AstBridge, Patient, _compile_and_check, _add, _neg,
                                  _py_expr, _run_patient)
 from run_engine_translator import LAYER_BOUNTY_SCALE
-from expr import Var, Const, symbols_of, node_count, Let
+from expr import Var, Const, IfPos, symbols_of, node_count, Let
 
 SEED_SEQUENCE = ("INLINE_LET", "DISTRIBUTE", "COLLECT")
 _WHITELIST_CALLS = {"min": 2, "max": 2, "float": 1, "round": 1}
@@ -100,14 +100,126 @@ class LiftingBridge(AstBridge):
             return self._hole(node, "expr")           # /, //, %, ** variable
         return super().expression(node)
 
-    def condition(self, node):
-        if isinstance(node, ast.Compare) and len(node.ops) == len(node.comparators) == 1 \
-                and isinstance(node.ops[0], (ast.Gt, ast.GtE, ast.Lt, ast.LtE)):
-            return super().condition(node)
-        if isinstance(node, ast.Compare) and len(node.ops) == 1 \
-                and isinstance(node.ops[0], ast.Eq):
-            return self._hole(node, "cond")
-        return self.expression(node)
+    # ---- control flow: if/elif/early-return -> nested IfPos -------------------
+    def _is_int(self, node):
+        """Provably integer-valued? (so >= / <= can be encoded as +1 on >)"""
+        if isinstance(node, ast.Constant):
+            return isinstance(node.value, int) and not isinstance(node.value, bool)
+        if isinstance(node, ast.Name):
+            return node.id in self.constants
+        if isinstance(node, ast.Call):
+            f = node.func
+            if isinstance(f, ast.Name) and f.id == "len":
+                return True
+            if isinstance(f, ast.Name) and f.id == "sum" and len(node.args) == 1:
+                g = node.args[0]
+                return (isinstance(g, ast.GeneratorExp)
+                        and isinstance(g.elt, ast.Constant) and g.elt.value == 1)
+            return False
+        if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
+            return self._is_int(node.operand)
+        if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Add, ast.Sub, ast.Mult, ast.FloorDiv)):
+            return self._is_int(node.left) and self._is_int(node.right)
+        return False
+
+    def _bool_hole(self, node):
+        """Whole test lifted as a boolean hole (True/False read as 1/0)."""
+        wrapped = ast.parse("bool(" + ast.unparse(node) + ")", mode="eval").body
+        return self._hole(wrapped, "cond")
+
+    def _atom(self, node):
+        """Expr x with (x > 0) <=> node, or None if no faithful encoding."""
+        if not (isinstance(node, ast.Compare) and len(node.ops) == 1):
+            return None
+        op, left, right = node.ops[0], node.left, node.comparators[0]
+        ints = self._is_int(left) and self._is_int(right)
+        diff = lambda x, y: _add(self.expression(x), _neg(self.expression(y)))
+        if isinstance(op, ast.Gt):
+            return diff(left, right)
+        if isinstance(op, ast.Lt):
+            return diff(right, left)
+        if isinstance(op, ast.GtE) and ints:
+            return _add(diff(left, right), Const(1))
+        if isinstance(op, ast.LtE) and ints:
+            return _add(diff(right, left), Const(1))
+        return None
+
+    def branch_expr(self, test, a_expr, b_expr):
+        """IfPos-encoding of `a_expr if test else b_expr`."""
+        if isinstance(test, ast.UnaryOp) and isinstance(test.op, ast.Not):
+            return self.branch_expr(test.operand, b_expr, a_expr)
+        if isinstance(test, ast.BoolOp):
+            if isinstance(test.op, ast.And):
+                out = a_expr
+                for v in reversed(test.values):
+                    out = self.branch_expr(v, out, b_expr)
+                return out
+            out = b_expr
+            for v in reversed(test.values):
+                out = self.branch_expr(v, a_expr, out)
+            return out
+        if isinstance(test, ast.Compare) and len(test.ops) > 1:
+            parts, left = [], test.left
+            for op, right in zip(test.ops, test.comparators):
+                parts.append(ast.Compare(left=left, ops=[op], comparators=[right]))
+                left = right
+            return self.branch_expr(ast.BoolOp(op=ast.And(), values=parts), a_expr, b_expr)
+        atom = self._atom(test)
+        cond = atom if atom is not None else self._bool_hole(test)
+        return IfPos(cond, a_expr, b_expr)
+
+    def condition(self, node):          # used by AstBridge.expression's IfExp path
+        atom = self._atom(node)
+        return atom if atom is not None else self._bool_hole(node)
+
+    def value(self, node):
+        if isinstance(node, ast.Constant) and isinstance(node.value, bool):
+            return Const(int(node.value))
+        if isinstance(node, (ast.Compare, ast.BoolOp)) or (
+                isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.Not)):
+            return self.branch_expr(node, Const(1), Const(0))
+        if isinstance(node, ast.IfExp):
+            return self.branch_expr(node.test, self.value(node.body), self.value(node.orelse))
+        try:
+            return self.expression(node)
+        except ValueError:
+            return self._hole(node, "value")      # str / None / tuple / f-string ...
+
+    @staticmethod
+    def _terminates(stmts):
+        if not stmts:
+            return False
+        last = stmts[-1]
+        if isinstance(last, ast.Return):
+            return True
+        return isinstance(last, ast.If) and LiftingBridge._terminates(last.body) \
+            and LiftingBridge._terminates(last.orelse)
+
+    def convert(self, stmts, top=True):
+        for i, st in enumerate(stmts):
+            rest = stmts[i + 1:]
+            if isinstance(st, ast.Expr) and isinstance(st.value, ast.Constant) \
+                    and isinstance(st.value.value, str):
+                continue
+            if isinstance(st, ast.Return):
+                if st.value is None:
+                    raise ValueError("bare return")
+                return self.value(st.value)
+            if isinstance(st, ast.Assign):
+                if not top:
+                    raise ValueError("assignment inside a branch")
+                if len(st.targets) != 1 or not isinstance(st.targets[0], ast.Name):
+                    raise ValueError("assignment target must be a name")
+                val = self.expression(st.value)
+                body = self.convert(rest, top)
+                return Let(st.targets[0].id, val, body) if st.targets[0].id in symbols_of(body) else body
+            if isinstance(st, ast.If):
+                then_s = st.body if self._terminates(st.body) else st.body + rest
+                else_s = st.orelse if self._terminates(st.orelse) else st.orelse + rest
+                return self.branch_expr(st.test, self.convert(then_s, False),
+                                        self.convert(else_s, False))
+            raise ValueError(f"unsupported statement {type(st).__name__}")
+        raise ValueError("function can fall off the end (implicit None)")
 
 
 class Lifted:
@@ -119,6 +231,16 @@ class Lifted:
         self.signature = ([p for p in params if p in free]
                           + [h for h in holes if h in free]
                           + [k for k in const_holes if k in free])
+
+    @property
+    def branches(self):
+        from expr import preorder_nodes
+        return sum(1 for _, n in preorder_nodes(self.core) if n._rank == 7)
+
+    @property
+    def arith_ops(self):
+        from expr import preorder_nodes
+        return sum(1 for _, n in preorder_nodes(self.core) if n._rank in (2, 3, 4, 8))
 
     @property
     def core_ops(self):
@@ -159,8 +281,11 @@ def lift(fn, constants=None):
         if isinstance(st, ast.Assign) and len(st.targets) == 1 and isinstance(st.targets[0], ast.Name):
             locals_.add(st.targets[0].id)
             assign_srcs.append(ast.unparse(st))
+    if constants is None:
+        constants = {k: v for k, v in getattr(inspect.unwrap(fn), "__globals__", {}).items()
+                     if k.isupper() and isinstance(v, int) and not isinstance(v, bool)}
     bridge = LiftingBridge(locals_, constants)
-    core = bridge.assignments(src, "__none__")
+    core = bridge.convert(fdef.body)
     L = Lifted(fn.__name__, params, core, bridge.holes, bridge.const_holes, src)
     L.assign_srcs = assign_srcs
     return L
@@ -191,12 +316,24 @@ def core_source(lifted, expr, fname=None):
     return f"def {fname or 'doctored_' + lifted.name}({', '.join(args)}):\n    return {body}\n"
 
 
-def make_patient(lifted):
-    return Patient(lifted.name, lifted.core, _dyadic_inputs(lifted), SEED_SEQUENCE,
+def make_patient(lifted, live_inputs=None):
+    inputs = live_inputs if live_inputs else _dyadic_inputs(lifted)
+    return Patient(lifted.name, lifted.core, inputs, SEED_SEQUENCE,
                    "decomposed", tuple(lifted.signature), 1, ())
 
 
 # ------------------------------------------------------------- live harnesses
+class _Poison:
+    """Value of a hole that raised when evaluated eagerly. The original code
+    only reaches such a hole behind a guard; a core that consults it anyway
+    hits a TypeError, so behavior_ok / the live roundtrip reject it."""
+    def __repr__(self):
+        return "<POISON>"
+
+
+POISON = _Poison()
+
+
 def _scaffold_eval(lifted, scope, case):
     """Scaffolding: replay the original assignments, then evaluate each hole
     from the live objects in `scope`."""
@@ -208,8 +345,21 @@ def _scaffold_eval(lifted, scope, case):
         exec(stmt, env)
     vals = {p: env[p] for p in lifted.params if p in env}
     for h, src in lifted.holes.items():
-        vals[h] = eval(src, env)
+        try:
+            vals[h] = eval(src, env)
+        except Exception:
+            vals[h] = POISON
     return vals
+
+
+def _same(got, want):
+    if isinstance(want, (str, type(None))) or isinstance(got, (str, type(None))):
+        return got == want
+    try:
+        return bool(np.allclose(np.asarray(got, float), np.asarray(want, float),
+                                rtol=1e-12, atol=1e-12))
+    except (TypeError, ValueError):
+        return got == want
 
 
 class LiveTarget:
@@ -219,11 +369,13 @@ class LiveTarget:
         self.area, self.label, self.fn = area, label, fn
         self.lifted = lift(fn, constants)
         self.make_cases = make_cases
-        self.call_live, self.scope_for_case = call_live, scope_for_case
+        self.call_live = call_live
+        g = dict(getattr(inspect.unwrap(fn), "__globals__", {}))
+        self.scope_for_case = lambda case: {**g, **scope_for_case(case)}
 
     def roundtrip(self, patient, result):
-        src = core_source(self.lifted, result["expr"], "doctored_" + patient.name)
         try:
+            src = core_source(self.lifted, result["expr"], "doctored_" + patient.name)
             _compile_and_check(src, "doctored_" + patient.name)
             ns = {}
             exec(compile(src, "<decomposed>", "exec"), ns)
@@ -234,8 +386,7 @@ class LiveTarget:
                 got = core(**{k: vals[k] for k in self.lifted.signature
                               if k not in self.lifted.const_holes})
                 want = self.call_live(case, scope)
-                if not np.allclose(np.asarray(got, float), np.asarray(want, float),
-                                   rtol=1e-12, atol=1e-12):
+                if not _same(got, want):
                     return False
             return True
         except Exception:
@@ -252,11 +403,15 @@ def exactness(target, patient, result):
     for case in target.make_cases():
         scope = target.scope_for_case(case)
         vals = _scaffold_eval(L, scope, case)
-        got = np.asarray(ns["d"](**{k: vals[k] for k in L.signature if k not in L.const_holes}), float)
-        want = np.asarray(target.call_live(case, scope), float)
+        got = ns["d"](**{k: vals[k] for k in L.signature if k not in L.const_holes})
+        want = target.call_live(case, scope)
         total += 1
-        exact += int(np.array_equal(got, want))
-        worst = max(worst, float(np.max(np.abs(got - want))))
+        try:
+            g, w = np.asarray(got, float), np.asarray(want, float)
+            exact += int(np.array_equal(g, w))
+            worst = max(worst, float(np.max(np.abs(g - w))))
+        except (TypeError, ValueError):
+            exact += int(got == want)
     return exact, total, worst
 
 
@@ -314,6 +469,73 @@ def _targets():
     return out
 
 
+def _branching_targets():
+    """Functions reached by the if/elif/early-return extension."""
+    import macro_bank, run_macro_bank, net_tokens, fastmoves
+    from moves import VOCAB
+    from expr import IfPos as EIfPos, Var as EVar, Const as EConst, Deriv as EDeriv, Add as EAdd
+    out = []
+    rng = random.Random(21)
+
+    def combo_cases():
+        pool = list(VOCAB)
+        pad = sorted(macro_bank.PADDING)
+        cases = []
+        for n in range(0, 18):
+            for _ in range(3):
+                kind = rng.random()
+                if kind < .3:
+                    combo = [rng.choice(pad) for _ in range(n)]
+                elif kind < .5 and n:
+                    combo = [rng.choice(pool)] * n
+                else:
+                    combo = [rng.choice(pool + pad) for _ in range(n)]
+                cases.append({"combo": tuple(combo)})
+        return cases
+    t = LiveTarget("Bank", "macro_bank.combo_ok_shape", macro_bank.combo_ok_shape, combo_cases,
+                   lambda case, scope: macro_bank.combo_ok_shape(case["combo"]),
+                   lambda case: {"combo": case["combo"]})
+    t.use_live_inputs = True
+    out.append(t)
+
+    def rank_cases():
+        return [{"v": {"bounty": rng.randint(0, 9), "seq": tuple(range(rng.randint(1, 9))),
+                       "punch": rng.randint(0, 5)}, "arm": a}
+                for a in ("base", "x", "base", "other") for _ in range(3)]
+    t = LiveTarget("Bank", "run_macro_bank.rank", run_macro_bank.rank, rank_cases,
+                   lambda case, scope: run_macro_bank.rank(case["v"], case["arm"]),
+                   lambda case: {"v": case["v"], "arm": case["arm"]})
+    t.use_live_inputs = True
+    out.append(t)
+
+    def tc_cases():
+        names = [None, "OP:SWAP", "FOO", "MACRO3", "FRESH1", "COLLECT", "FACTOR", "DISTRIBUTE",
+                 net_tokens.STOCK_MACRO_PREFIX + "7"] + list(net_tokens._SINGLE_CLASS)[:6]
+        return [{"name": n} for n in names]
+    t = LiveTarget("Net", "net_tokens.token_class", net_tokens.token_class, tc_cases,
+                   lambda case, scope: net_tokens.token_class(case["name"]),
+                   lambda case: {"name": case["name"]})
+    t.use_live_inputs = True
+    out.append(t)
+
+    def np_cases():
+        x, y = EVar("x"), EVar("y")
+        sites = {"EXPAND_POW": EVar("x"), "DERIV_EXPAND": EVar("x"), "INLINE_LET": EVar("x"),
+                 "BRANCH_FOLD": [EIfPos(x, y, y), EIfPos(x, y, EConst(2)), EIfPos(x, EConst(1), EConst(2))],
+                 "DERIV_LIFT": [EDeriv("x", EAdd((x, y))), EDeriv("x", x)]}
+        cases = []
+        for mv, st in sites.items():
+            for site in (st if isinstance(st, list) else [st]):
+                cases.append({"move": mv, "site": site})
+        return cases
+    t = LiveTarget("Move", "fastmoves._nparams", fastmoves._nparams, np_cases,
+                   lambda case, scope: fastmoves._nparams(case["move"], case["site"]),
+                   lambda case: {"move": case["move"], "site": case["site"]})
+    t.use_live_inputs = True
+    out.append(t)
+    return out
+
+
 # ------------------------------------------------------- generational driver
 def run_generations(patient, roundtrip, max_generations=3):
     current, best, history = patient, None, []
@@ -345,7 +567,14 @@ def report(target, quick=False):
     if L.const_holes:
         print(f"constant holes (default args): {L.const_holes}")
     print(f"core: {_py_expr(L.core)}   ({node_count(L.core)} nodes, {L.core_ops} operator nodes)")
-    patient = make_patient(L)
+    live_in = None
+    if getattr(target, "use_live_inputs", False):
+        live_in = []
+        for case in target.make_cases():
+            vals = _scaffold_eval(L, target.scope_for_case(case), case)
+            env = {k: (L.const_holes[k] if k in L.const_holes else vals[k]) for k in L.signature}
+            live_in.append(env)
+    patient = make_patient(L, live_in)
     best, history = run_generations(patient, target.roundtrip, 1 if quick else 3)
     for h in history:
         print(f"  gen {h['gen']}: {h['init_nodes']} -> {h['final_nodes']} nodes, "
@@ -408,7 +637,7 @@ def census():
                 except Exception:
                     continue
                 if L.core_ops >= MIN_CORE_OPS and L.signature:
-                    liftable.append((f"{f}:{node.name}", L.core_ops))
+                    liftable.append((f"{f}:{node.name}", node_count(L.core), L.branches, L.arith_ops))
         results[area] = (liftable, total)
     return results
 
@@ -420,10 +649,12 @@ def main():
     if "--census" in sys.argv:
         for area, (lst, total) in census().items():
             print(f"{area}: {len(lst)} liftable of {total} functions")
-            for name, ops in lst:
-                print(f"    {name}  ({ops} core ops)")
+            for name, nodes, br, ar in lst:
+                mark = "MEANINGFUL" if (nodes >= 20 and ar >= 4) else "routing/tiny"
+                print(f"    {name}: {nodes} nodes, {br} branches, {ar} arithmetic ops  [{mark}]")
         return
-    for target in _targets():
+    targets = _branching_targets() if "--branching" in sys.argv else _targets()
+    for target in targets:
         report(target, quick)
 
 

@@ -2748,3 +2748,45 @@ pure backup untouched; Claude's NX package untouched):
   norm_deriv 23->22); regressions in the live tree: 8/8, 10/10, 22/22,
   22/22, 15/16 (pre-existing), smoke 25/25; test_differentiate_call
   DIFF_CALL PASS in the live tree.
+
+- IF/RETURN EXTENSION (Claude v2) — VERIFIED BY MUSE 2026-11-09 (~18:15
+  EST). run_decompose_unblock.py now converts statement-level
+  if/elif/early-return to nested IfPos (branch_expr handles not/and/or/
+  chained compares; >=/<= encoded only when both sides are provably
+  int, else the whole test is a boolean hole; non-numeric returns
+  lifted as holes; holes that raise become POISON so a core consulting
+  them hits a TypeError and gets rejected). VERIFICATION (Muse, scratch
+  copy + v2 file): combo_ok_shape (Bank) 30 nodes / 4 branches / 7
+  arith ops -> 30->29 doctor 1.000 bounty 1.0 seed 33, compile yes,
+  54/54 live cases bit-exact; Muse's independent 500-combo sweep
+  500/500 exact; the only change is folding 14-len+1 into 15-len;
+  output int 0/1 where live returns bool (equivalent). rank (4/1/0),
+  token_class (13/4/0), _nparams (16/5/0) all NULL (score 0.0, no
+  verified champion — routing/branching, 0 arithmetic ops).
+  unit_token_name will not lift (ValueError "assignment inside a
+  branch"). CENSUS (meaningful >=20 nodes, >=4 arith ops): 1 of 221
+  functions (combo_ok_shape only). PRE-EXISTING BUG FOUND (Claude,
+  confirmed by Muse): AstBridge.condition translates >= as strict >
+  and <= as strict < (wrong at equality) — run_self_doctor_poc.py
+  lines 112-115. No existing patient affected (Muse checked all
+  patient sources — none use >= or <=). Claude deliberately did NOT
+  fix it in AstBridge (to keep the six patients reproducible); the
+  lifter overrides condition and is faithful. Decision pending: fix it
+  now and re-verify, or leave it latent. All existing patients
+  reproduce exactly with v2 (v1 patients + PoC 5 + norm_deriv);
+  regressions 8/8, 10/10, 22/22, 22/22, smoke 25/25, macro_bank
+  15/16 (pre-existing), DIFF_CALL PASS. INSTALLED 2026-11-09 (~18:19
+  EST, Adrian's "yes install and commit"): v2 run_decompose_unblock.py
+  copied into restart/ (v1 backup .before-v2), byte-identical to the
+  uploaded copy. Re-run in the live tree reproduces the same numbers
+  (branching 4 targets, v1 4 patients, PoC 5 patients); regressions in
+  the live tree: 8/8, 10/10, 22/22, 22/22, 15/16 (pre-existing), smoke
+  25/25; DIFF_CALL PASS; census in the live tree Move 2/59, Bank
+  2/26, Marketplace 2/15, Net 3/74, Orchestration 0/47.
+
+- SEQUENCE (Adrian, 2026-11-09 ~18:18 EST): after the v2 install and
+  commit, move on to the neural net arena. The engines phase has done
+  enough — the codebase can now doctor functions across shape, expr
+  core, scorer, Net, Marketplace, and Bank (10 patients: the 6
+  original + pi_mix, reward, total, combo_ok_shape). Move and
+  Orchestration remain blocked. The net iteration is next.
