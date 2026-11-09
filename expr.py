@@ -1053,4 +1053,22 @@ def differentiate(e: Expr, var: str) -> Expr:
     if r == 7:
         # IfPos: the guard is not differentiated; differentiate the branches.
         return IfPos(e.cond, differentiate(e.then_br, var), differentiate(e.else_br, var))
+    if r == 8:
+        # Call: whitelisted scalar builtins.
+        #  float(a): numerically the identity, so d/dv = da/dv.
+        #  round(a): piecewise constant, so 0 wherever it is defined.
+        #  min/max: piecewise; follow the branch the builtin selects, with
+        #  Python's tie rule (min/max return the first arg unless the
+        #  second strictly wins). IfPos(c, t, e) takes t when c > 0.
+        n, args = e.name, e.args
+        if n == "float":
+            return differentiate(args[0], var)
+        if n == "round":
+            return _C0
+        a, b = args
+        da, db = differentiate(a, var), differentiate(b, var)
+        if n == "min":      # b only when a > b
+            return IfPos(norm_add([a, norm_mul([_CM1, b])]), db, da)
+        if n == "max":      # b only when b > a
+            return IfPos(norm_add([b, norm_mul([_CM1, a])]), db, da)
     raise TypeError(f"cannot differentiate: {e!r}")

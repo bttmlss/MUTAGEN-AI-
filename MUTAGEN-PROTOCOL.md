@@ -2676,8 +2676,75 @@ pure backup untouched; Claude's NX package untouched):
   DERIV_LIFT on clean monomials; Call nodes only from translation; no
   move merges them). The fast path handles Deriv moves on Call
   expressions gracefully (stops/skips, no crash). Only a direct eval_prog
-  on a Deriv-of-Call would raise. NOT installed in the live tree yet;
-  install is Adrian's call (it modifies core expr.py + code_eval.py).
-  NOTE: the repo protocol is stale vs live — it is missing Muse's Engine
-  S PoC verification entry (live protocol lines ~2610-2645); the main
-  chat's commit 3be3a2f did not carry it. Luna did not touch the protocol.
+  on a Deriv-of-Call would raise. INSTALLED 2026-11-09 (~17:28 EST,
+  Adrian's "install that"): the 4 files copied into restart/ (backups
+  .before-subset-extension), byte-identical to the repo copies. Re-run in
+  the live tree reproduces the same numbers (5 patients, same
+  seeds/sequences); regressions in the live tree: 8/8, 10/10, 22/22,
+  22/22, 15/16 (pre-existing), smoke 25/25; translator engine axis_grade
+  generations 19->17, 17->15, 15->37 in the live tree. REPO SYNCED
+  2026-11-09 (~17:29 EST, commit 2b2f05d): live protocol (with both
+  verification entries) + the subset-extension prompt pushed to main;
+  repo protocol now carries the PoC and subset-extension entries.
+
+- UNBLOCK FIVE AREAS (Claude Sonnet 5.5) — VERIFIED BY MUSE 2026-11-09
+  (~17:45 EST). Claude opened Net + Marketplace (2 of 5 areas) by
+  decomposition: anything the translator cannot read becomes a named
+  parameter ("hole") with the original source kept as scaffolding; the
+  numeric core goes through the existing translate/mutate/score/
+  translate-back loop (run_decompose_unblock.py). DIFFERENTIATE FIX
+  (expr.py, 19 lines only): differentiate() now handles Call — float(a)
+  -> da (float is the identity on values, NOT piecewise-constant; Muse's
+  prompt said 0 and was wrong, Claude corrected it), round(a) -> 0,
+  min/max follow the branch the builtin selects with Python's
+  first-arg-wins tie rule (min -> IfPos(a-b, db, da); max -> IfPos(b-a,
+  db, da)). VERIFICATION (Muse, scratch copy of live tree + Claude's 3
+  files): Claude's finite-difference test passes on 6 Call expressions;
+  Deriv moves over Call expressions do not crash, behavior holds; Muse
+  independently verified the formulas at ties and off-ties and the float
+  identity (d/dx float(x*x) = 2x). NEW PATIENTS (3 seeds, 6 rounds, 3
+  generations): EditPolicy.pi_mix (Net) 11->9 doctor 1.000 bounty 1.0
+  seed 11 (doctored to the lerp form forward + eps_mix*(p0 - forward));
+  run_net_engine.reward (Net) 15->18 doctor 1.000 bounty 1.0 seed 11;
+  Marketplace.total 3->3 doctor 1.000 bounty 1.0 seed 11 (a commutation
+  — trivial); Marketplace.price clean null (5->5, score 0.0). All
+  compile, roundtrip PASS. CAVEAT (real, bounded, reported by Claude):
+  doctored pi_mix/reward are algebraically identical but not always
+  bit-exact on arbitrary floats — Muse's independent 500-case sweep:
+  pi_mix 95/500 bit-exact, reward 242/500, max abs diff 1.11e-16 (<=1
+  ULP); total 200/200 bit-exact. The doctor's behavior check uses
+  dyadic inputs (exact), so it passes; on general floats the doctored
+  functions differ by one rounding step. CENSUS (reproduced exactly):
+  Move 0/59, Bank 0/26, Marketplace 2/15 (price, profit), Net 2/74
+  (reward, pi_mix), Orchestration 0/47. Move is a dead end for
+  decomposition (tree surgery, no numeric core); Bank/Orchestration
+  need loops, dict mutation, early returns in the subset. Cores tiny
+  (<=6 op nodes) — opens the areas as patients, not interesting ones.
+  Census says Marketplace profit is liftable but Claude ran total
+  instead — profit still open. All 6 existing patients reproduce
+  exactly (PoC 5 + norm_deriv 23->22); translator generations match
+  the baseline log; regressions 8/8, 10/10, 22/22, 22/22, smoke 25/25,
+  macro_bank 15/16 (pre-existing). Yardstick, moves, bounty untouched.
+  No doctored code substituted into any live file. Claude's own
+  correction (relayed 2026-11-09 ~18:06 EST): a 5-operator core is not
+  a function worth doctoring; he should not have called Net and
+  Marketplace "open"; total is a yardstick quirk (forward+alive pays
+  for any changing step, a commuted addition counts), not progress.
+  NEXT (Claude's proposal, Muse's recommendation, Adrian's call):
+  statement-level if/elif/early-return converted to nested IfPos —
+  five mid-size functions blocked only by that (Bank combo_ok_shape 61
+  nodes, rank 56; Net token_class 46, unit_token_name 63; Move
+  _nparams 85). Risk: if they test strings, sets, or isinstance rather
+  than numbers, the equation form cannot hold them either. Floor
+  proposed by Claude for future "new patient" claims: a core of at
+  least ~20 nodes with real branching, doctored to something other
+  than a reordering; bounty alone cannot tell you a patient is
+  meaningful. INSTALLED 2026-11-09 (~18:08 EST, Adrian's "install the
+  tree files and commit for now"): the 3 files copied into restart/
+  (expr.py backup .before-claude-unblock), byte-identical to the
+  verified copies; expr.py diff vs the pre-install backup is exactly
+  the 19-line differentiate block. Re-run in the live tree reproduces
+  the same numbers (PoC 5 patients, decomposition 4 patients, expr-core
+  norm_deriv 23->22); regressions in the live tree: 8/8, 10/10, 22/22,
+  22/22, 15/16 (pre-existing), smoke 25/25; test_differentiate_call
+  DIFF_CALL PASS in the live tree.
