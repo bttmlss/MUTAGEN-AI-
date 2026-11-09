@@ -6,6 +6,7 @@ dependency-preserving arithmetic carriers because Expr.Pow requires a literal
 integer exponent and cannot represent Python object construction directly.
 """
 import ast
+import inspect
 import random
 import symtable
 import textwrap
@@ -13,7 +14,7 @@ from dataclasses import dataclass
 
 from code_eval import behavior_ok, scope_ok
 from detectors import assess_trace
-from expr import Add, Const, IfPos, Let, Mul, Pow, Var, depth, node_count
+from expr import Add, Call, Const, IfPos, Let, Mul, Pow, Var, depth, node_count, symbols_of
 from fastmoves import apply_sequence_fast
 from moves import VOCAB
 from run_macro_bank import batch
@@ -53,13 +54,24 @@ def _neg(expr):
 
 
 class AstBridge:
-    """Translate the arithmetic/control subset used by the four patients."""
+    """Translate the supported arithmetic and pure scalar-call subset."""
+
+    def __init__(self, constants=None):
+        self.constants = {} if constants is None else constants
 
     def expression(self, node):
         if isinstance(node, ast.Name):
+            if node.id in self.constants:
+                value = self.constants[node.id]
+                if isinstance(value, int) and not isinstance(value, bool):
+                    return Const(value)
+                raise ValueError(f"unsupported constant value: {node.id}")
             return Var(node.id)
         if isinstance(node, ast.Constant) and isinstance(node.value, int):
             return Const(node.value)
+        if (isinstance(node, ast.Constant) and isinstance(node.value, float)
+                and node.value.is_integer()):
+            return Const(int(node.value))
         if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
             return _neg(self.expression(node.operand))
         if isinstance(node, ast.BinOp):
@@ -75,6 +87,21 @@ class AstBridge:
         if isinstance(node, ast.IfExp):
             return IfPos(self.condition(node.test), self.expression(node.body),
                          self.expression(node.orelse))
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and not node.keywords:
+            name = node.func.id
+            args = node.args
+            if name in ("min", "max") and len(args) == 2:
+                return Call(name, tuple(self.expression(arg) for arg in args))
+            if name == "float" and len(args) == 1:
+                return Call(name, (self.expression(args[0]),))
+            if name == "round" and len(args) == 1:
+                return Call(name, (self.expression(args[0]),))
+            if (name == "int" and len(args) == 1
+                    and isinstance(args[0], ast.Call)
+                    and isinstance(args[0].func, ast.Name)
+                    and args[0].func.id == "round"
+                    and len(args[0].args) == 1 and not args[0].keywords):
+                return self.expression(args[0])
         raise ValueError(f"unsupported patient AST: {ast.dump(node)}")
 
     def condition(self, node):
@@ -90,23 +117,34 @@ class AstBridge:
 
     def assignments(self, source, final_name):
         tree = ast.parse(textwrap.dedent(source))
+        statements = tree.body
+        if len(statements) == 1 and isinstance(statements[0], (ast.FunctionDef, ast.AsyncFunctionDef)):
+            statements = statements[0].body
         assignments = {}
-        for statement in tree.body:
+        return_node = None
+        for statement in statements:
+            if (isinstance(statement, ast.Expr) and isinstance(statement.value, ast.Constant)
+                    and isinstance(statement.value.value, str)):
+                continue
+            if isinstance(statement, ast.Return):
+                if return_node is not None or statement.value is None:
+                    raise ValueError("patient function must have one value return")
+                return_node = statement.value
+                continue
             if not isinstance(statement, ast.Assign) or len(statement.targets) != 1:
-                raise ValueError("patient block must contain simple assignments")
+                raise ValueError("patient block must contain simple assignments and one return")
             target = statement.targets[0]
             if not isinstance(target, ast.Name):
                 raise ValueError("patient assignment target must be a name")
             assignments[target.id] = self.expression(statement.value)
-        if final_name not in assignments:
+        if return_node is not None:
+            result = self.expression(return_node)
+        elif final_name in assignments:
+            result = assignments[final_name]
+        else:
             raise ValueError(f"missing patient result {final_name}")
-        result = assignments[final_name]
         for name, value in reversed(tuple(assignments.items())):
-            if name != final_name and any(
-                isinstance(n, ast.Name) and n.id == name
-                for n in ast.walk(next(s.value for s in tree.body
-                                       if isinstance(s, ast.Assign) and s.targets[0].id == final_name))
-            ):
+            if name != final_name and name in symbols_of(result):
                 result = Let(name, value, result)
         return result
 
@@ -138,6 +176,24 @@ def _shape_preset():
                  IfPos(Var("preset_is_compact"), compact,
                        IfPos(Var("preset_is_deep_armor"), deep,
                              IfPos(Var("preset_is_multi_limb"), multi, balanced))))
+
+
+def _axis_grade():
+    import scorer_rubric
+
+    source = inspect.getsource(scorer_rubric.axis_grade)
+    bridge = AstBridge({
+        "MIN_AXIS_GRADE": scorer_rubric.MIN_AXIS_GRADE,
+        "MAX_AXIS_GRADE": scorer_rubric.MAX_AXIS_GRADE,
+    })
+    return bridge.assignments(source, "axis_grade")
+
+
+def _axis_grade_inputs():
+    values = [-1.0, 0.0, 0.05, 0.1, 0.5, 0.9, 1.0, 1.2]
+    values.extend((half - 1.0) / 9.0 for half in (1.5, 2.5, 3.5, 4.5, 5.5,
+                                                     6.5, 7.5, 8.5, 9.5))
+    return [{"val": value, "op_float": 1, "op_round": 1} for value in values]
 
 
 def _normalized_base():
@@ -288,6 +344,9 @@ def patients():
         Patient("norm_pow", _norm_pow_unfactored(), _norm_inputs(),
                 ("EXTRACT_CSE", "FACTOR", "COLLECT"), "norm_pow",
             ("base", "exp"), 1, ("ADD_CANCEL", "COLLECT", "EXTRACT_CSE")),
+        Patient("axis_grade", _axis_grade(), _axis_grade_inputs(),
+            ("SPLIT_COEFF", "FACTOR", "INLINE_LET"), "axis_grade",
+            ("val",), 1, ("SPLIT_COEFF", "FACTOR", "INLINE_LET")),
     ]
 
 
@@ -384,6 +443,10 @@ def _py_expr(node, bindings=None, patient_name=""):
         factors = list(node.factors)
         names = {f.name for f in factors if f._rank == 1}
         by_name = {f.name: f for f in factors if f._rank == 1}
+        for carrier, function in (("op_float", "float"), ("op_round", "round")):
+            if carrier in names and len(factors) == 2:
+                value = next(f for f in factors if f is not by_name[carrier])
+                return f"{function}({_py_expr(value, bindings, patient_name)})"
         if "op_const_pow" in names:
             base = next((f for f in factors if f is not by_name["op_const_pow"] and
                          not (f._rank == 1 and f.name == "exp")), None)
@@ -415,6 +478,9 @@ def _py_expr(node, bindings=None, patient_name=""):
         if patient_name == "preset_total" and node.cond._rank == 1 and node.cond.name.startswith("preset_is_"):
             return f"({_py_expr(node.then_br, bindings, patient_name)} if {condition} else {_py_expr(node.else_br, bindings, patient_name)})"
         return f"({_py_expr(node.then_br, bindings, patient_name)} if {condition} > 0 else {_py_expr(node.else_br, bindings, patient_name)})"
+    if r == 8:
+        args = ", ".join(_py_expr(arg, bindings, patient_name) for arg in node.args)
+        return f"{node.name}({args})"
     raise ValueError(f"cannot back-translate rank {r}")
 
 
@@ -520,6 +586,9 @@ def doctored_norm_pow(base, exp):
                 "    excess_nodes = max(0, nc - (initial_node_count + 5))\n"
                 f"    return {body}\n"
             )
+        elif patient.name == "axis_grade":
+            args = "val"
+            source = f"def doctored_{patient.name}({args}):\n    return {body}\n"
         elif patient.name == "raw_symmetry":
             body = f"({body}) / 2000"
             args = "term_count, symmetric, factored, internal_add, neg_terms"
@@ -615,6 +684,11 @@ def _roundtrip_ok(patient, result):
                     value = c * .38 + s * .37 + l * .25
                 expected = int(__import__("math").floor(value + .5))
                 if function(preset, c, s, l, sp) != expected:
+                    return False
+        elif patient.name == "axis_grade":
+            from scorer_rubric import axis_grade
+            for env in patient.inputs:
+                if function(env["val"]) != axis_grade(env["val"]):
                     return False
         else:
             from expr import norm_pow

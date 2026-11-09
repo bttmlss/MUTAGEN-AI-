@@ -22,7 +22,7 @@ Engine G (2026-11-09, Muse-built, Adrian's go).
 """
 import re
 
-from expr import Add, Const, Deriv, IfPos, Let, Mul, Pow, Var, differentiate, normalize, preorder_nodes, substitute
+from expr import Add, Call, Const, Deriv, IfPos, Let, Mul, Pow, Var, differentiate, normalize, preorder_nodes, substitute
 
 _LOCAL_RE = re.compile(r"^t\d+$")
 
@@ -60,6 +60,11 @@ def eval_prog(node, env):
     if r == 7:
         c = eval_prog(node.cond, env)
         return eval_prog(node.then_br if c > 0 else node.else_br, env)
+    if r == 8:
+        functions = {"float": float, "round": round, "min": min, "max": max}
+        if node.name not in functions:
+            raise TypeError(f"unsupported Call function {node.name!r}")
+        return functions[node.name](*(eval_prog(arg, env) for arg in node.args))
     raise TypeError(f"not an expression: {node!r}")
 
 
@@ -111,6 +116,8 @@ def inline_all_lets(e):
         return normalize(IfPos(inline_all_lets(e.cond),
                                inline_all_lets(e.then_br),
                                inline_all_lets(e.else_br)))
+    if r == 8:
+        return normalize(Call(e.name, tuple(inline_all_lets(arg) for arg in e.args)))
     return e
 
 
@@ -178,6 +185,12 @@ def scope_ok(expr):
         if r == 7:
             for ch in (node.cond, node.then_br, node.else_br):
                 ok, why = walk(ch)
+                if not ok:
+                    return False, why
+            return True, ""
+        if r == 8:
+            for arg in node.args:
+                ok, why = walk(arg)
                 if not ok:
                     return False, why
             return True, ""

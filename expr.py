@@ -312,7 +312,40 @@ class IfPos:
 IfPos._rank = 7
 IfPos._norm = False
 
-Expr = Union[Const, Var, Add, Mul, Pow, Deriv, Let, IfPos]
+
+@dataclass(frozen=True)
+class Call:
+    """Whitelisted scalar builtin call supported by the translator."""
+    name: str
+    args: tuple
+
+    def __post_init__(self):
+        name, args = self.name, self.args
+        object.__setattr__(self, "_h", hash(("Call", name, args)))
+        nc = 1 + sum(arg._nc for arg in args)
+        dp1 = 1 + max((arg._dp for arg in args), default=0)
+        object.__setattr__(self, "_nc", nc)
+        object.__setattr__(self, "_dp", dp1)
+        cmask = 0
+        for arg in args:
+            cmask |= arg._mask
+        arity_ok = ((name in ("float", "round") and len(args) == 1)
+                    or (name in ("min", "max") and len(args) == 2))
+        smask = 0 if arity_ok else MASK_INVALID
+        object.__setattr__(self, "_self_mask", smask)
+        object.__setattr__(self, "_child_mask", cmask)
+        object.__setattr__(self, "_mask", cmask | smask)
+        object.__setattr__(self, "_ok", (not (cmask & MASK_INVALID))
+                           and smask == 0 and nc <= MAX_NODES and dp1 <= MAX_DEPTH)
+
+    def __hash__(self):
+        return self._h
+
+
+Call._rank = 8
+Call._norm = False
+
+Expr = Union[Const, Var, Add, Mul, Pow, Deriv, Let, IfPos, Call]
 
 # Small constant pool for common integers
 _CONST_POOL = {i: Const(i) for i in range(-32, 65)}
@@ -441,6 +474,11 @@ def _normalize_cached(e: Expr) -> Expr:
     r = e._rank
     if r <= 1:
         return e
+    if r == 8:
+        args = tuple(arg if arg._norm else _normalize_cached(arg) for arg in e.args)
+        res = e if all(new is old for new, old in zip(args, e.args)) else Call(e.name, args)
+        object.__setattr__(res, "_norm", True)
+        return res
     if r == 4:
         b = e.base if e.base._norm else _normalize_cached(e.base)
         if b._rank == 0:
@@ -555,6 +593,14 @@ def replace_and_normalize(root: Expr, path: Tuple[int, ...], norm_sub: Expr) -> 
         if new_c == root.else_br and root._norm:
             return root
         return IfPos(root.cond, root.then_br, new_c)
+    if r == 8:
+        args = list(root.args)
+        old_c = args[i]
+        new_c = replace_and_normalize(old_c, rest, norm_sub)
+        if new_c == old_c and root._norm:
+            return root
+        args[i] = new_c
+        return Call(root.name, tuple(args))
     raise ValueError(f"path {path} does not descend into {root!r}")
 
 
@@ -590,6 +636,10 @@ def _preorder_rel(root: Expr):
             stack.append((_STEP_TUPLES[2] if not path else path + _STEP_TUPLES[2], node.else_br))
             stack.append((_STEP_TUPLES[1] if not path else path + _STEP_TUPLES[1], node.then_br))
             stack.append((_STEP_TUPLES[0] if not path else path + _STEP_TUPLES[0], node.cond))
+        elif nr == 8:
+            for i in range(len(node.args) - 1, -1, -1):
+                step = _STEP_TUPLES[i] if i < 512 else (i,)
+                stack.append((step if not path else path + step, node.args[i]))
     return tuple(out)
 
 
@@ -627,6 +677,15 @@ def _nodes_with_mask(root: Expr, req_mask: int):
     elif nr == 7:
         # IfPos: children cond (0), then_br (1), else_br (2).
         for i, c in enumerate((root.cond, root.then_br, root.else_br)):
+            if c._mask & req_mask:
+                step = _STEP_TUPLES[i]
+                if not (c._child_mask & req_mask):
+                    out.append((step, c))
+                else:
+                    for p, n in _nodes_with_mask(c, req_mask):
+                        out.append((step + p if p else step, n))
+    elif nr == 8:
+        for i, c in enumerate(root.args):
             if c._mask & req_mask:
                 step = _STEP_TUPLES[i]
                 if not (c._child_mask & req_mask):
@@ -682,6 +741,10 @@ def replace_at_path(root: Expr, path: Tuple[int, ...], new_sub: Expr) -> Expr:
         if i == 1:
             return IfPos(root.cond, replace_at_path(root.then_br, rest, new_sub), root.else_br)
         return IfPos(root.cond, root.then_br, replace_at_path(root.else_br, rest, new_sub))
+    if r == 8:
+        args = list(root.args)
+        args[i] = replace_at_path(args[i], rest, new_sub)
+        return Call(root.name, tuple(args))
     raise ValueError(f"path {path} does not descend into {root!r}")
 
 
@@ -727,6 +790,11 @@ def _symbols_frozenset(e: Expr) -> frozenset:
     if r == 7:
         return (_symbols_frozenset(e.cond) | _symbols_frozenset(e.then_br)
                 | _symbols_frozenset(e.else_br))
+    if r == 8:
+        out = set()
+        for arg in e.args:
+            out |= _symbols_frozenset(arg)
+        return frozenset(out)
     raise TypeError(f"not an expression: {e!r}")
 
 
@@ -798,6 +866,16 @@ def _validate_uncached(e: Expr) -> Tuple[bool, str]:
                 if not ok:
                     return False, why
             return True, ""
+        if r == 8:
+            arity_ok = ((e.name in ("float", "round") and len(e.args) == 1)
+                        or (e.name in ("min", "max") and len(e.args) == 2))
+            if not arity_ok:
+                return False, "unsupported Call function"
+            for arg in e.args:
+                ok, why = validate(arg)
+                if not ok:
+                    return False, why
+            return True, ""
         return False, f"unknown node type {type(e)!r}"
     except Exception as exc:
         return False, f"validation raised {exc!r}"
@@ -828,6 +906,8 @@ def render(e: Expr) -> str:
     if r == 7:
         return (f"if {render(e.cond)} > 0 then {render(e.then_br)} "
                 f"else {render(e.else_br)}")
+    if r == 8:
+        return f"{e.name}({', '.join(render(arg) for arg in e.args)})"
     if r == 3:
         return "*".join(
             f"({render(f)})" if f._rank == 2 else render(f)
@@ -928,6 +1008,8 @@ def substitute(e: Expr, var: str, val: Expr) -> Expr:
         return normalize(IfPos(substitute(e.cond, var, val),
                                substitute(e.then_br, var, val),
                                substitute(e.else_br, var, val)))
+    if r == 8:
+        return normalize(Call(e.name, tuple(substitute(arg, var, val) for arg in e.args)))
     raise TypeError(f"not an expression: {e!r}")
 def differentiate(e: Expr, var: str) -> Expr:
     """Symbolic d/dvar of a polynomial expression (Const/Var/Add/Mul/Pow/Deriv)."""

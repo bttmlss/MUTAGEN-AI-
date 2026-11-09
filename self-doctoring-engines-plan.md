@@ -129,12 +129,11 @@ After the codebase at large can successfully make its own code better
 (the engines layer working — the code doctors itself), we move on to
 iterating on the neural net. The engines come first; the net is next.
 
-STATUS (2026-11-09 evening): the condition is NOT met yet. Only 5
-functions across 3 engines are doctorable (see below); 6 of the 9 parts
-have no translatable patients. The blocker is the translator subset —
-most of the codebase is tree-walking, dispatch, recursion, dicts, or
-numpy, all outside what AstBridge can translate. Subset extension is
-the work that unblocks the rest of the layer.
+STATUS (2026-11-09, after the subset extension): the condition is NOT met
+yet. Six functions are now wired as patients across the shape, expression,
+and scorer areas; five of the nine code areas remain wholly blocked. The
+translator subset is still the general blocker for tree-walking, dispatch,
+recursion, dictionaries, and NumPy-based code.
 
 ## Engines wired (2026-11-09)
 
@@ -152,7 +151,7 @@ the work that unblocks the rest of the layer.
   generation chaining via the translator's machinery. Reproduces the
   translator's results exactly (20→18, 41→33, 58→58).
 
-## Engines BLOCKED — no translatable patients (2026-11-09)
+## Areas Still Blocked — no translatable patients (2026-11-09)
 
 - **Move** (moves.py, fastmoves.py): all tree surgery (site-finding,
   tree rewriting). No numeric patients.
@@ -164,11 +163,10 @@ the work that unblocks the rest of the layer.
   matrices / feature vectors. No patients.
 - **Orchestration** (run_two_engine_fresh_bank.py, run_four_engine.py):
   loop control, RNG/bank sharing. No patients.
-- **Scorers** (scorer_rubric.py, detectors.py): the arithmetic cores
-  exist (axis_grade's 1+9*clamped, combined_grade's product) but the
-  functions as written use calls, dicts, and if-statements, all outside
-  the subset. Marginal — needs a rewrite into the subset, not a direct
-  patient.
+- **Scorers** (scorer_rubric.py, detectors.py): `axis_grade` is now a
+  verified patient using the scalar-call subset below. `combined_grade`
+  and the detector functions still depend on dictionaries, iteration,
+  and broader control flow.
 
 ## Strips grading (2026-11-09)
 
@@ -204,3 +202,27 @@ the bloated probes, so D does not differentiate at all.
   _render_norm_expr) is not in the translatable subset, so the engine
   doctors translation patients, not the translator itself yet. Subset
   extension is the next build.
+
+## Translator subset extension (2026-11-09)
+
+`AstBridge` now accepts named scalar calls to `float`, `round`, `min`, and
+`max` (with the supported arities), plus integer-valued float literals and
+module-level integer constants. These calls are represented as whitelisted
+expression nodes, evaluated with Python's builtins, and emitted as real
+Python calls; arbitrary calls, keywords, and star arguments remain rejected.
+Existing arithmetic, comparisons, conditional expressions, and simple
+assignments/returns remain supported.
+
+The new blocked-part patient is `scorer_rubric.axis_grade`. It completes
+translate → mutate → score → back-translate with doctor score 1.000,
+bounty 1.0, seed 22, and clean compilation/scope. Its three generations
+are 19 → 17, 17 → 15, and 15 → 37 nodes; all verify. Round-trip cases
+include clamp boundaries, Python rounding ties, and single evaluation of
+float-convertible inputs.
+
+This opens scalar rubric functions next, especially additional functions
+built from these calls and conditional expressions. It does not open
+`combined_grade`'s dictionaries/iteration, `score_shape_prediction`'s
+NumPy arrays and loops, or the tree-walking, recursion, and orchestration
+patients. Those still need explicit data-structure and control-flow
+support rather than arithmetic carriers.
