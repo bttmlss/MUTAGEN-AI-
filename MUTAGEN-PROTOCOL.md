@@ -2607,3 +2607,77 @@ pure backup untouched; Claude's NX package untouched):
   un-factored 34->27); every back-translated Python compiles with zero
   unbound names; runner is a new file only, no existing file modified.
   Awaiting Gemini's build.
+
+- ENGINE S POC — VERIFIED BY MUSE 2026-11-09 (~15:24 EST). Luna (GPT-6.1,
+  Codespaces) built run_self_doctor_poc.py (647 lines; repo commit 76db02a
+  "self doctoring build"). Muse downloaded it from bttmlss/MUTAGEN-AI- and
+  re-ran it in a scratch copy of the live tree: ALL FOUR patients reproduce
+  Luna's numbers EXACTLY (same node counts, same doctor_scores, same
+  winning seeds AND same winning sequences, deterministic).
+  raw_compact 20->14 doctor 1.000 (seed 22); raw_symmetry 41->28 doctor
+  1.000 (seed 33); preset_total 58->62 doctor 0.500 (seed 22, NO shrink);
+  norm_pow 45->35 doctor 1.000 (seed 11). ACCEPTANCE BAR MET: all 4 ran
+  6 rounds x 3 seeds; behavior_ok=scope_ok=1.0 on every champion; strict
+  shrink on 3 of 4 (bar was >=3); every back-translated Python compiles
+  with zero unbound names; runner is a new file only.
+  INDEPENDENT FUNCTION CHECKS (Muse, not Luna's harness): norm_pow 0
+  mismatches / 12 boundary cases (exp==0 Const/Var, negative Const,
+  rank-collapse Add(2,-2)->Const(0)) — preserves the original behavior
+  exactly INCLUDING the live exp==0 inconsistency; raw_compact 0/240
+  exact; preset_total 0/486 exact (all presets); raw_symmetry raw values
+  differ in last bits on 163/1152 cases (worst 1.42e-14, float reorder
+  noise) BUT Luna's behavior check uses an explicit 1e-9 tolerance
+  (runner line 592) and the ROUNDED/clamped symmetry output matches
+  exactly on 10,800/10,800 cases — the noise is real but immaterial.
+  REGRESSION (scratch copy, runner present): test_opt 8/8, lexicon 10/10,
+  net_policy 22/22, single_net 22/22, macro_bank 15/16 (pre-existing).
+  INSTALLED 2026-11-09 (~15:28 EST, Adrian's "install it"): runner copied
+  into restart/run_self_doctor_poc.py, byte-identical to the verified
+  scratch copy (sha256 f5f93b9eeb...). Re-run in the live tree reproduces
+  the same numbers; regression in the live tree: 8/8, 10/10, 22/22, 22/22.
+  The doctored functions themselves are NOT substituted into any live
+  file — the runner is a PoC only.
+  STANDING FINDING: preset_total's BRANCH_FOLD does not work as Gemini
+  described — BRANCH_FOLD compares an IfPos's DIRECT branches, but the
+  BALANCED/else duplicate is separated by the nested dispatch chain, so
+  the fold cannot reach it (best on the specified path 51 nodes, not 46;
+  the selected champion grew to 62). Either BRANCH_FOLD needs a
+  nested-dispatch form, or preset_total needs a different move.
+
+- SUBSET EXTENSION (Luna) — VERIFIED BY MUSE 2026-11-09 (~17:20 EST).
+  Luna (GPT-6.1, Codespaces) commit 7041a59 "Extend translator scalar call
+  subset". Changes 4 files: expr.py (new Call node, rank 8, whitelisted
+  float/round 1-arg and min/max 2-arg, arity-checked, MASK_INVALID
+  otherwise); run_self_doctor_poc.py (AstBridge: module int constants,
+  integer-valued float literals, min/max/float/round calls, FunctionDef
+  with a single return, docstring skip; new patient axis_grade from
+  scorer_rubric); code_eval.py (eval_prog/inline_all_lets/scope_ok handle
+  Call via Python builtins); self-doctoring-engines-plan.md (write-up).
+  VERIFICATION (Muse, scratch copy of live tree + Luna's 4 files):
+  all 4 existing patients reproduce the live baseline EXACTLY (same
+  node counts, same winning seeds AND sequences): raw_compact 20->21 s33,
+  raw_symmetry 41->35 s11, preset_total 58->58 s11, norm_pow 45->49 s11.
+  norm_deriv reproduces identically (23->22). Translator-engine
+  generations for all 4 existing patients match the baseline log exactly.
+  NEW PATIENT axis_grade: doctor 1.000, bounty 1.0, seed 22; generations
+  19->17, 17->15, 15->37, all verify — matches Luna's claim exactly.
+  Independent check of the doctored axis_grade vs the original: 0
+  mismatches on 934 cases (Luna's 17 inputs, a 908-case sweep incl. ints
+  and negatives, and 9 rounding-tie cases). Regressions in scratch:
+  test_opt 8/8, lexicon 10/10, net_policy 22/22, single_net 22/22,
+  macro_bank 15/16 (pre-existing), smoke 25/25. Yardstick, moves, and
+  bounty untouched (moves.py/fastmoves.py/tests unchanged). No doctored
+  code substituted into any live file. Luna's counts check out: 6
+  functions now wired (shape 3, expr core 2, scorer 1); 5 areas still
+  wholly blocked (move, bank, marketplace, net, orchestration).
+  CAVEAT (latent, not blocking): differentiate() raises TypeError on a
+  Call node — honest (min/max/float/round are not differentiable in this
+  system), and currently unreachable (Deriv nodes only come from
+  DERIV_LIFT on clean monomials; Call nodes only from translation; no
+  move merges them). The fast path handles Deriv moves on Call
+  expressions gracefully (stops/skips, no crash). Only a direct eval_prog
+  on a Deriv-of-Call would raise. NOT installed in the live tree yet;
+  install is Adrian's call (it modifies core expr.py + code_eval.py).
+  NOTE: the repo protocol is stale vs live — it is missing Muse's Engine
+  S PoC verification entry (live protocol lines ~2610-2645); the main
+  chat's commit 3be3a2f did not carry it. Luna did not touch the protocol.
