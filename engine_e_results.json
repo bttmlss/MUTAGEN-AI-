@@ -1,0 +1,617 @@
+[
+ {
+  "seed": 11,
+  "rounds": [
+   {
+    "round": 1,
+    "variants": 24,
+    "gate": 0,
+    "eligible": 22,
+    "champ": [
+     "MACRO13",
+     "DERIV_EXPAND",
+     "EXPAND_POW",
+     "MACRO6"
+    ],
+    "champ_calc_score": 0.786,
+    "champ_calc_pass": 0.857,
+    "champ_bounty": 6,
+    "champ_punch": 23,
+    "killed_variants": 0,
+    "banked": [
+     [
+      "CALC1",
+      null
+     ]
+    ],
+    "bank_size": 1
+   },
+   {
+    "round": 2,
+    "variants": 20,
+    "gate": 12,
+    "eligible": 20,
+    "champ": [
+     "CALC1",
+     "CALC1",
+     "DERIV_EXPAND",
+     "EXPAND_POW",
+     "MACRO6"
+    ],
+    "champ_calc_score": 0.857,
+    "champ_calc_pass": 1.0,
+    "champ_bounty": 7,
+    "champ_punch": 45,
+    "killed_variants": 0,
+    "banked": [],
+    "bank_size": 1
+   },
+   {
+    "round": 3,
+    "variants": 20,
+    "gate": 18,
+    "eligible": 20,
+    "champ": [
+     "CALC1",
+     "CALC1",
+     "CALC1",
+     "DERIV_EXPAND",
+     "MACRO4",
+     "MACRO6"
+    ],
+    "champ_calc_score": 0.929,
+    "champ_calc_pass": 1.0,
+    "champ_bounty": 7,
+    "champ_punch": 55,
+    "killed_variants": 0,
+    "banked": [],
+    "bank_size": 1
+   },
+   {
+    "round": 4,
+    "variants": 20,
+    "gate": 17,
+    "eligible": 20,
+    "champ": [
+     "CALC1",
+     "CALC1",
+     "MACRO5",
+     "CALC1",
+     "DERIV_EXPAND",
+     "MACRO4",
+     "CALC1",
+     "MACRO6"
+    ],
+    "champ_calc_score": 0.929,
+    "champ_calc_pass": 1.0,
+    "champ_bounty": 7,
+    "champ_punch": 70,
+    "killed_variants": 0,
+    "banked": [],
+    "bank_size": 1
+   },
+   {
+    "round": 5,
+    "variants": 20,
+    "gate": 19,
+    "eligible": 20,
+    "champ": [
+     "CALC1",
+     "CALC1",
+     "MACRO5",
+     "CALC1",
+     "DERIV_EXPAND",
+     "MACRO4",
+     "CALC1",
+     "CALC1",
+     "MACRO6"
+    ],
+    "champ_calc_score": 0.929,
+    "champ_calc_pass": 1.0,
+    "champ_bounty": 7,
+    "champ_punch": 77,
+    "killed_variants": 0,
+    "banked": [],
+    "bank_size": 1
+   },
+   {
+    "round": 6,
+    "variants": 20,
+    "gate": 20,
+    "eligible": 20,
+    "champ": [
+     "CALC1",
+     "CALC1",
+     "MACRO3",
+     "MACRO5",
+     "CALC1",
+     "CALC1",
+     "MACRO4",
+     "CALC1",
+     "CALC1",
+     "MACRO6"
+    ],
+    "champ_calc_score": 0.929,
+    "champ_calc_pass": 1.0,
+    "champ_bounty": 7,
+    "champ_punch": 89,
+    "killed_variants": 0,
+    "banked": [],
+    "bank_size": 1
+   }
+  ],
+  "final_champ": [
+   "CALC1",
+   "CALC1",
+   "MACRO3",
+   "MACRO5",
+   "CALC1",
+   "CALC1",
+   "MACRO4",
+   "CALC1",
+   "CALC1",
+   "MACRO6"
+  ],
+  "final_per_probe": {
+   "CALC1": {
+    "pass": true,
+    "bounty": 1,
+    "deriv_resolved": true
+   },
+   "CALC2": {
+    "pass": true,
+    "bounty": 1,
+    "deriv_resolved": true
+   },
+   "CALC3": {
+    "pass": true,
+    "bounty": 1,
+    "deriv_resolved": true
+   },
+   "CALC4": {
+    "pass": true,
+    "bounty": 1,
+    "deriv_resolved": true
+   },
+   "CALC5": {
+    "pass": true,
+    "bounty": 1,
+    "deriv_resolved": true
+   },
+   "CALC6": {
+    "pass": true,
+    "bounty": 1,
+    "deriv_resolved": true
+   },
+   "CALC7": {
+    "pass": true,
+    "bounty": 1,
+    "deriv_resolved": true
+   }
+  },
+  "final_calc_pass": 1.0,
+  "final_calc_score": 0.929,
+  "final_bounty": 7,
+  "bank": {
+   "CALC1": {
+    "combo": [
+     "ADD_CANCEL",
+     "DERIV_EXPAND",
+     "COLLECT"
+    ],
+    "punch": 3.0,
+    "fire_rate": 1.0,
+    "born": 1
+   }
+  },
+  "secs": 0.1
+ },
+ {
+  "seed": 22,
+  "rounds": [
+   {
+    "round": 1,
+    "variants": 24,
+    "gate": 1,
+    "eligible": 23,
+    "champ": [
+     "DERIV_EXPAND",
+     "MACRO2",
+     "EXPAND_POW",
+     "MACRO14",
+     "COLLECT"
+    ],
+    "champ_calc_score": 0.857,
+    "champ_calc_pass": 1.0,
+    "champ_bounty": 6.5,
+    "champ_punch": 30,
+    "killed_variants": 0,
+    "banked": [],
+    "bank_size": 0
+   },
+   {
+    "round": 2,
+    "variants": 20,
+    "gate": 14,
+    "eligible": 20,
+    "champ": [
+     "DERIV_EXPAND",
+     "MACRO2",
+     "EXPAND_POW",
+     "MACRO14",
+     "MACRO6",
+     "COLLECT"
+    ],
+    "champ_calc_score": 0.929,
+    "champ_calc_pass": 1.0,
+    "champ_bounty": 7,
+    "champ_punch": 35,
+    "killed_variants": 0,
+    "banked": [],
+    "bank_size": 0
+   },
+   {
+    "round": 3,
+    "variants": 20,
+    "gate": 13,
+    "eligible": 20,
+    "champ": [
+     "DERIV_EXPAND",
+     "MACRO10",
+     "MACRO6",
+     "MACRO2",
+     "EXPAND_POW",
+     "MACRO14",
+     "MACRO6",
+     "COLLECT"
+    ],
+    "champ_calc_score": 0.929,
+    "champ_calc_pass": 1.0,
+    "champ_bounty": 7,
+    "champ_punch": 37,
+    "killed_variants": 0,
+    "banked": [],
+    "bank_size": 0
+   },
+   {
+    "round": 4,
+    "variants": 20,
+    "gate": 18,
+    "eligible": 20,
+    "champ": [
+     "DERIV_EXPAND",
+     "MACRO3",
+     "MACRO10",
+     "MACRO6",
+     "MACRO2",
+     "EXPAND_POW",
+     "MACRO14",
+     "MACRO6",
+     "COLLECT"
+    ],
+    "champ_calc_score": 0.929,
+    "champ_calc_pass": 1.0,
+    "champ_bounty": 7,
+    "champ_punch": 48,
+    "killed_variants": 0,
+    "banked": [],
+    "bank_size": 0
+   },
+   {
+    "round": 5,
+    "variants": 20,
+    "gate": 15,
+    "eligible": 20,
+    "champ": [
+     "DERIV_EXPAND",
+     "MACRO3",
+     "MACRO10",
+     "MACRO6",
+     "MACRO2",
+     "MACRO9",
+     "EXPAND_POW",
+     "MACRO14",
+     "MACRO11",
+     "MACRO6",
+     "COLLECT"
+    ],
+    "champ_calc_score": 0.929,
+    "champ_calc_pass": 1.0,
+    "champ_bounty": 7,
+    "champ_punch": 50,
+    "killed_variants": 0,
+    "banked": [],
+    "bank_size": 0
+   },
+   {
+    "round": 6,
+    "variants": 20,
+    "gate": 19,
+    "eligible": 20,
+    "champ": [
+     "DERIV_EXPAND",
+     "MACRO3",
+     "SPLIT_COEFF",
+     "MACRO10",
+     "MACRO6",
+     "MACRO2",
+     "MACRO9",
+     "EXPAND_POW",
+     "MACRO14",
+     "MACRO11",
+     "MACRO6",
+     "COLLECT"
+    ],
+    "champ_calc_score": 0.929,
+    "champ_calc_pass": 1.0,
+    "champ_bounty": 7,
+    "champ_punch": 61,
+    "killed_variants": 0,
+    "banked": [],
+    "bank_size": 0
+   }
+  ],
+  "final_champ": [
+   "DERIV_EXPAND",
+   "MACRO3",
+   "SPLIT_COEFF",
+   "MACRO10",
+   "MACRO6",
+   "MACRO2",
+   "MACRO9",
+   "EXPAND_POW",
+   "MACRO14",
+   "MACRO11",
+   "MACRO6",
+   "COLLECT"
+  ],
+  "final_per_probe": {
+   "CALC1": {
+    "pass": true,
+    "bounty": 1,
+    "deriv_resolved": true
+   },
+   "CALC2": {
+    "pass": true,
+    "bounty": 1,
+    "deriv_resolved": true
+   },
+   "CALC3": {
+    "pass": true,
+    "bounty": 1,
+    "deriv_resolved": true
+   },
+   "CALC4": {
+    "pass": true,
+    "bounty": 1,
+    "deriv_resolved": true
+   },
+   "CALC5": {
+    "pass": true,
+    "bounty": 1,
+    "deriv_resolved": true
+   },
+   "CALC6": {
+    "pass": true,
+    "bounty": 1,
+    "deriv_resolved": true
+   },
+   "CALC7": {
+    "pass": true,
+    "bounty": 1,
+    "deriv_resolved": true
+   }
+  },
+  "final_calc_pass": 1.0,
+  "final_calc_score": 0.929,
+  "final_bounty": 7,
+  "bank": {},
+  "secs": 0.1
+ },
+ {
+  "seed": 33,
+  "rounds": [
+   {
+    "round": 1,
+    "variants": 24,
+    "gate": 2,
+    "eligible": 23,
+    "champ": [
+     "DERIV_EXPAND",
+     "EXPAND_POW",
+     "MACRO13",
+     "COLLECT",
+     "MACRO4"
+    ],
+    "champ_calc_score": 0.786,
+    "champ_calc_pass": 1.0,
+    "champ_bounty": 5.5,
+    "champ_punch": 22,
+    "killed_variants": 0,
+    "banked": [],
+    "bank_size": 0
+   },
+   {
+    "round": 2,
+    "variants": 20,
+    "gate": 18,
+    "eligible": 20,
+    "champ": [
+     "DERIV_EXPAND",
+     "EXPAND_POW",
+     "MACRO13",
+     "COLLECT",
+     "MACRO4",
+     "MACRO12",
+     "MACRO6"
+    ],
+    "champ_calc_score": 0.929,
+    "champ_calc_pass": 1.0,
+    "champ_bounty": 7,
+    "champ_punch": 30,
+    "killed_variants": 0,
+    "banked": [],
+    "bank_size": 0
+   },
+   {
+    "round": 3,
+    "variants": 20,
+    "gate": 17,
+    "eligible": 20,
+    "champ": [
+     "DERIV_EXPAND",
+     "EXPAND_POW",
+     "MACRO13",
+     "COLLECT",
+     "MACRO3",
+     "MACRO4",
+     "MACRO12",
+     "MACRO6"
+    ],
+    "champ_calc_score": 0.929,
+    "champ_calc_pass": 1.0,
+    "champ_bounty": 7,
+    "champ_punch": 40,
+    "killed_variants": 0,
+    "banked": [],
+    "bank_size": 0
+   },
+   {
+    "round": 4,
+    "variants": 20,
+    "gate": 18,
+    "eligible": 20,
+    "champ": [
+     "DERIV_EXPAND",
+     "EXPAND_POW",
+     "MACRO14",
+     "MACRO13",
+     "COLLECT",
+     "MACRO3",
+     "MACRO4",
+     "MACRO3",
+     "MACRO12",
+     "MACRO6"
+    ],
+    "champ_calc_score": 0.929,
+    "champ_calc_pass": 1.0,
+    "champ_bounty": 7,
+    "champ_punch": 53,
+    "killed_variants": 0,
+    "banked": [],
+    "bank_size": 0
+   },
+   {
+    "round": 5,
+    "variants": 20,
+    "gate": 19,
+    "eligible": 20,
+    "champ": [
+     "DERIV_EXPAND",
+     "EXPAND_POW",
+     "MACRO14",
+     "MACRO13",
+     "COLLECT",
+     "MACRO3",
+     "MACRO14",
+     "MACRO3",
+     "MACRO12",
+     "MACRO6",
+     "MACRO5"
+    ],
+    "champ_calc_score": 0.929,
+    "champ_calc_pass": 1.0,
+    "champ_bounty": 7,
+    "champ_punch": 62,
+    "killed_variants": 0,
+    "banked": [],
+    "bank_size": 0
+   },
+   {
+    "round": 6,
+    "variants": 20,
+    "gate": 20,
+    "eligible": 20,
+    "champ": [
+     "DERIV_EXPAND",
+     "MACRO3",
+     "EXPAND_POW",
+     "MACRO14",
+     "MACRO13",
+     "COLLECT",
+     "MACRO3",
+     "MACRO14",
+     "MACRO3",
+     "MACRO12",
+     "MACRO6",
+     "MACRO5",
+     "MACRO6"
+    ],
+    "champ_calc_score": 0.929,
+    "champ_calc_pass": 1.0,
+    "champ_bounty": 7,
+    "champ_punch": 76,
+    "killed_variants": 0,
+    "banked": [],
+    "bank_size": 0
+   }
+  ],
+  "final_champ": [
+   "DERIV_EXPAND",
+   "MACRO3",
+   "EXPAND_POW",
+   "MACRO14",
+   "MACRO13",
+   "COLLECT",
+   "MACRO3",
+   "MACRO14",
+   "MACRO3",
+   "MACRO12",
+   "MACRO6",
+   "MACRO5",
+   "MACRO6"
+  ],
+  "final_per_probe": {
+   "CALC1": {
+    "pass": true,
+    "bounty": 1,
+    "deriv_resolved": true
+   },
+   "CALC2": {
+    "pass": true,
+    "bounty": 1,
+    "deriv_resolved": true
+   },
+   "CALC3": {
+    "pass": true,
+    "bounty": 1,
+    "deriv_resolved": true
+   },
+   "CALC4": {
+    "pass": true,
+    "bounty": 1,
+    "deriv_resolved": true
+   },
+   "CALC5": {
+    "pass": true,
+    "bounty": 1,
+    "deriv_resolved": true
+   },
+   "CALC6": {
+    "pass": true,
+    "bounty": 1,
+    "deriv_resolved": true
+   },
+   "CALC7": {
+    "pass": true,
+    "bounty": 1,
+    "deriv_resolved": true
+   }
+  },
+  "final_calc_pass": 1.0,
+  "final_calc_score": 0.929,
+  "final_bounty": 7,
+  "bank": {},
+  "secs": 0.1
+ }
+]

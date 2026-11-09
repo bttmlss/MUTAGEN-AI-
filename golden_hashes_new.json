@@ -1,0 +1,9 @@
+{
+ "detectors.py": "ec17943eaa4968ff337aeb340ecfdd5bb340599729dcc08736244ac2f01934bf",
+ "ledger.py": "84ee32ba8371dc891ce5cb111481cc3ca0483ad6e38f296770700775589e8afd",
+ "moves.py": "413accb65f27e9195187ed0bccac77fa1c0f4fbb3d2bb54f50a5db2a87b44927",
+ "run_design_b.py": "6a60b1a94bf1373928835b57e0c89caf1a1349e2c2e78ac4fbb5bfba6125dee9",
+ "smoke.py": "8a36f902a7f832f0ca626fe8f948823fd9a3a5a708f2d87744e2d136c2da4efa",
+ "test_lexicon.py": "ee59d1f22b3838c6edb8d77640948cc3fa768bbfaa8aa9bc85e427d6e7843fab",
+ "trials.py": "bffd146025bfcedff2d404d4171cd8ad872c2f2bd752be68008e4918d9095946"
+}

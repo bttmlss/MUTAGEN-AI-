@@ -1,0 +1,654 @@
+[
+ {
+  "seed": 11,
+  "rounds": [
+   {
+    "round": 1,
+    "variants": 24,
+    "gate": 5,
+    "eligible": 24,
+    "champ": [
+     "MACRO5",
+     "INLINE_LET",
+     "ADD_CANCEL",
+     "COLLECT"
+    ],
+    "champ_code_score": 0.929,
+    "champ_pass_rate": 0.857,
+    "champ_behavior_ok": 1.0,
+    "champ_bounty": 5.5,
+    "champ_punch": 17,
+    "killed_variants": 0,
+    "banked": [],
+    "bank_size": 0
+   },
+   {
+    "round": 2,
+    "variants": 20,
+    "gate": 8,
+    "eligible": 20,
+    "champ": [
+     "MACRO5",
+     "INLINE_LET",
+     "ADD_CANCEL",
+     "COLLECT",
+     "MACRO6"
+    ],
+    "champ_code_score": 0.929,
+    "champ_pass_rate": 0.857,
+    "champ_behavior_ok": 1.0,
+    "champ_bounty": 5.5,
+    "champ_punch": 18,
+    "killed_variants": 0,
+    "banked": [],
+    "bank_size": 0
+   },
+   {
+    "round": 3,
+    "variants": 20,
+    "gate": 8,
+    "eligible": 20,
+    "champ": [
+     "MACRO5",
+     "INLINE_LET",
+     "ADD_CANCEL",
+     "MACRO6"
+    ],
+    "champ_code_score": 0.929,
+    "champ_pass_rate": 1.0,
+    "champ_behavior_ok": 1.0,
+    "champ_bounty": 6.5,
+    "champ_punch": 20,
+    "killed_variants": 0,
+    "banked": [],
+    "bank_size": 0
+   },
+   {
+    "round": 4,
+    "variants": 20,
+    "gate": 16,
+    "eligible": 20,
+    "champ": [
+     "MACRO5",
+     "INLINE_LET",
+     "ADD_CANCEL",
+     "MACRO5",
+     "MACRO13",
+     "MACRO6"
+    ],
+    "champ_code_score": 0.929,
+    "champ_pass_rate": 1.0,
+    "champ_behavior_ok": 1.0,
+    "champ_bounty": 6.5,
+    "champ_punch": 28,
+    "killed_variants": 0,
+    "banked": [],
+    "bank_size": 0
+   },
+   {
+    "round": 5,
+    "variants": 20,
+    "gate": 15,
+    "eligible": 20,
+    "champ": [
+     "MACRO5",
+     "INLINE_LET",
+     "MACRO11",
+     "ADD_CANCEL",
+     "MACRO5",
+     "MACRO13",
+     "MACRO6"
+    ],
+    "champ_code_score": 0.929,
+    "champ_pass_rate": 1.0,
+    "champ_behavior_ok": 1.0,
+    "champ_bounty": 6.5,
+    "champ_punch": 28,
+    "killed_variants": 0,
+    "banked": [],
+    "bank_size": 0
+   },
+   {
+    "round": 6,
+    "variants": 20,
+    "gate": 16,
+    "eligible": 20,
+    "champ": [
+     "MACRO5",
+     "INLINE_LET",
+     "MACRO11",
+     "MACRO6",
+     "ADD_CANCEL",
+     "MACRO5",
+     "MACRO6",
+     "MACRO13",
+     "MACRO6"
+    ],
+    "champ_code_score": 0.929,
+    "champ_pass_rate": 1.0,
+    "champ_behavior_ok": 1.0,
+    "champ_bounty": 6.5,
+    "champ_punch": 31,
+    "killed_variants": 0,
+    "banked": [],
+    "bank_size": 0
+   }
+  ],
+  "final_champ": [
+   "MACRO5",
+   "INLINE_LET",
+   "MACRO11",
+   "MACRO6",
+   "ADD_CANCEL",
+   "MACRO5",
+   "MACRO6",
+   "MACRO13",
+   "MACRO6"
+  ],
+  "final_per_probe": {
+   "CODE1": {
+    "pass": true,
+    "bounty": 1,
+    "behavior_ok": true,
+    "scope_ok": true,
+    "shrink": true
+   },
+   "CODE2": {
+    "pass": true,
+    "bounty": 0.5,
+    "behavior_ok": true,
+    "scope_ok": true,
+    "shrink": true
+   },
+   "CODE3": {
+    "pass": true,
+    "bounty": 1,
+    "behavior_ok": true,
+    "scope_ok": true,
+    "shrink": true
+   },
+   "CODE4": {
+    "pass": true,
+    "bounty": 1,
+    "behavior_ok": true,
+    "scope_ok": true,
+    "shrink": true
+   },
+   "CODE5": {
+    "pass": true,
+    "bounty": 1,
+    "behavior_ok": true,
+    "scope_ok": true,
+    "shrink": true
+   },
+   "CODE6": {
+    "pass": true,
+    "bounty": 1,
+    "behavior_ok": true,
+    "scope_ok": true,
+    "shrink": false
+   },
+   "CODE7": {
+    "pass": true,
+    "bounty": 1,
+    "behavior_ok": true,
+    "scope_ok": true,
+    "shrink": true
+   }
+  },
+  "final_pass_rate": 1.0,
+  "final_behavior_ok": 1.0,
+  "final_scope_ok": 1.0,
+  "final_code_score": 0.929,
+  "final_bounty": 6.5,
+  "bank": {},
+  "secs": 0.2
+ },
+ {
+  "seed": 22,
+  "rounds": [
+   {
+    "round": 1,
+    "variants": 24,
+    "gate": 4,
+    "eligible": 24,
+    "champ": [
+     "INLINE_LET",
+     "MACRO10",
+     "MACRO5",
+     "EXPAND_POW",
+     "COLLECT"
+    ],
+    "champ_code_score": 0.786,
+    "champ_pass_rate": 1.0,
+    "champ_behavior_ok": 1.0,
+    "champ_bounty": 6.5,
+    "champ_punch": 23,
+    "killed_variants": 0,
+    "banked": [],
+    "bank_size": 0
+   },
+   {
+    "round": 2,
+    "variants": 20,
+    "gate": 18,
+    "eligible": 20,
+    "champ": [
+     "INLINE_LET",
+     "MACRO10",
+     "MACRO5",
+     "MACRO6",
+     "COLLECT"
+    ],
+    "champ_code_score": 0.857,
+    "champ_pass_rate": 1.0,
+    "champ_behavior_ok": 1.0,
+    "champ_bounty": 7,
+    "champ_punch": 21,
+    "killed_variants": 0,
+    "banked": [],
+    "bank_size": 0
+   },
+   {
+    "round": 3,
+    "variants": 20,
+    "gate": 18,
+    "eligible": 20,
+    "champ": [
+     "INLINE_LET",
+     "MACRO10",
+     "MACRO5",
+     "ADD_CANCEL",
+     "MACRO13",
+     "COLLECT"
+    ],
+    "champ_code_score": 0.929,
+    "champ_pass_rate": 1.0,
+    "champ_behavior_ok": 1.0,
+    "champ_bounty": 7,
+    "champ_punch": 30,
+    "killed_variants": 0,
+    "banked": [],
+    "bank_size": 0
+   },
+   {
+    "round": 4,
+    "variants": 20,
+    "gate": 19,
+    "eligible": 20,
+    "champ": [
+     "MACRO8",
+     "INLINE_LET",
+     "MACRO10",
+     "MACRO5",
+     "MACRO6",
+     "ADD_CANCEL",
+     "MACRO13",
+     "COLLECT"
+    ],
+    "champ_code_score": 0.929,
+    "champ_pass_rate": 1.0,
+    "champ_behavior_ok": 1.0,
+    "champ_bounty": 7,
+    "champ_punch": 33,
+    "killed_variants": 0,
+    "banked": [],
+    "bank_size": 0
+   },
+   {
+    "round": 5,
+    "variants": 20,
+    "gate": 17,
+    "eligible": 20,
+    "champ": [
+     "MACRO8",
+     "INLINE_LET",
+     "MACRO10",
+     "MACRO5",
+     "COLLECT",
+     "ADD_CANCEL",
+     "MACRO6",
+     "MACRO13",
+     "MACRO6"
+    ],
+    "champ_code_score": 0.929,
+    "champ_pass_rate": 1.0,
+    "champ_behavior_ok": 1.0,
+    "champ_bounty": 7,
+    "champ_punch": 36,
+    "killed_variants": 0,
+    "banked": [],
+    "bank_size": 0
+   },
+   {
+    "round": 6,
+    "variants": 20,
+    "gate": 20,
+    "eligible": 20,
+    "champ": [
+     "DIFF_SQUARES",
+     "MACRO8",
+     "INLINE_LET",
+     "MACRO10",
+     "MACRO5",
+     "COLLECT",
+     "ADD_CANCEL",
+     "MACRO5",
+     "MACRO6",
+     "MACRO13",
+     "MACRO6"
+    ],
+    "champ_code_score": 0.929,
+    "champ_pass_rate": 1.0,
+    "champ_behavior_ok": 1.0,
+    "champ_bounty": 7,
+    "champ_punch": 46,
+    "killed_variants": 0,
+    "banked": [],
+    "bank_size": 0
+   }
+  ],
+  "final_champ": [
+   "DIFF_SQUARES",
+   "MACRO8",
+   "INLINE_LET",
+   "MACRO10",
+   "MACRO5",
+   "COLLECT",
+   "ADD_CANCEL",
+   "MACRO5",
+   "MACRO6",
+   "MACRO13",
+   "MACRO6"
+  ],
+  "final_per_probe": {
+   "CODE1": {
+    "pass": true,
+    "bounty": 1,
+    "behavior_ok": true,
+    "scope_ok": true,
+    "shrink": true
+   },
+   "CODE2": {
+    "pass": true,
+    "bounty": 1,
+    "behavior_ok": true,
+    "scope_ok": true,
+    "shrink": true
+   },
+   "CODE3": {
+    "pass": true,
+    "bounty": 1,
+    "behavior_ok": true,
+    "scope_ok": true,
+    "shrink": true
+   },
+   "CODE4": {
+    "pass": true,
+    "bounty": 1,
+    "behavior_ok": true,
+    "scope_ok": true,
+    "shrink": true
+   },
+   "CODE5": {
+    "pass": true,
+    "bounty": 1,
+    "behavior_ok": true,
+    "scope_ok": true,
+    "shrink": true
+   },
+   "CODE6": {
+    "pass": true,
+    "bounty": 1,
+    "behavior_ok": true,
+    "scope_ok": true,
+    "shrink": false
+   },
+   "CODE7": {
+    "pass": true,
+    "bounty": 1,
+    "behavior_ok": true,
+    "scope_ok": true,
+    "shrink": true
+   }
+  },
+  "final_pass_rate": 1.0,
+  "final_behavior_ok": 1.0,
+  "final_scope_ok": 1.0,
+  "final_code_score": 0.929,
+  "final_bounty": 7,
+  "bank": {},
+  "secs": 0.2
+ },
+ {
+  "seed": 33,
+  "rounds": [
+   {
+    "round": 1,
+    "variants": 24,
+    "gate": 7,
+    "eligible": 24,
+    "champ": [
+     "MACRO3",
+     "INLINE_LET",
+     "EXPAND_POW",
+     "MACRO9",
+     "COLLECT"
+    ],
+    "champ_code_score": 0.643,
+    "champ_pass_rate": 1.0,
+    "champ_behavior_ok": 1.0,
+    "champ_bounty": 7,
+    "champ_punch": 29,
+    "killed_variants": 0,
+    "banked": [],
+    "bank_size": 0
+   },
+   {
+    "round": 2,
+    "variants": 20,
+    "gate": 19,
+    "eligible": 20,
+    "champ": [
+     "MACRO3",
+     "INLINE_LET",
+     "EXPAND_POW",
+     "MACRO9",
+     "MACRO13",
+     "COLLECT",
+     "MACRO6"
+    ],
+    "champ_code_score": 0.786,
+    "champ_pass_rate": 1.0,
+    "champ_behavior_ok": 1.0,
+    "champ_bounty": 7,
+    "champ_punch": 37,
+    "killed_variants": 0,
+    "banked": [],
+    "bank_size": 0
+   },
+   {
+    "round": 3,
+    "variants": 20,
+    "gate": 19,
+    "eligible": 20,
+    "champ": [
+     "MACRO3",
+     "INLINE_LET",
+     "EXPAND_POW",
+     "MACRO9",
+     "MACRO5",
+     "MACRO13",
+     "MACRO10",
+     "COLLECT",
+     "MACRO6"
+    ],
+    "champ_code_score": 0.786,
+    "champ_pass_rate": 1.0,
+    "champ_behavior_ok": 1.0,
+    "champ_bounty": 7,
+    "champ_punch": 49,
+    "killed_variants": 0,
+    "banked": [],
+    "bank_size": 0
+   },
+   {
+    "round": 4,
+    "variants": 20,
+    "gate": 17,
+    "eligible": 20,
+    "champ": [
+     "MACRO3",
+     "INLINE_LET",
+     "EXPAND_POW",
+     "MACRO11",
+     "MACRO9",
+     "MACRO5",
+     "MACRO6",
+     "MACRO13",
+     "MACRO10",
+     "COLLECT",
+     "MACRO6"
+    ],
+    "champ_code_score": 0.857,
+    "champ_pass_rate": 1.0,
+    "champ_behavior_ok": 1.0,
+    "champ_bounty": 7,
+    "champ_punch": 53,
+    "killed_variants": 0,
+    "banked": [],
+    "bank_size": 0
+   },
+   {
+    "round": 5,
+    "variants": 20,
+    "gate": 19,
+    "eligible": 20,
+    "champ": [
+     "MACRO3",
+     "INLINE_LET",
+     "EXPAND_POW",
+     "MACRO11",
+     "MACRO5",
+     "MACRO9",
+     "MACRO5",
+     "MACRO6",
+     "MACRO13",
+     "MACRO10",
+     "COLLECT",
+     "MACRO6"
+    ],
+    "champ_code_score": 0.857,
+    "champ_pass_rate": 1.0,
+    "champ_behavior_ok": 1.0,
+    "champ_bounty": 7,
+    "champ_punch": 61,
+    "killed_variants": 0,
+    "banked": [],
+    "bank_size": 0
+   },
+   {
+    "round": 6,
+    "variants": 20,
+    "gate": 19,
+    "eligible": 20,
+    "champ": [
+     "MACRO3",
+     "INLINE_LET",
+     "EXPAND_POW",
+     "MACRO11",
+     "MACRO5",
+     "MACRO9",
+     "MACRO5",
+     "MACRO6",
+     "MACRO13",
+     "MACRO10",
+     "COLLECT",
+     "DERIV_LIFT",
+     "MACRO6"
+    ],
+    "champ_code_score": 0.857,
+    "champ_pass_rate": 1.0,
+    "champ_behavior_ok": 1.0,
+    "champ_bounty": 7,
+    "champ_punch": 64,
+    "killed_variants": 0,
+    "banked": [],
+    "bank_size": 0
+   }
+  ],
+  "final_champ": [
+   "MACRO3",
+   "INLINE_LET",
+   "EXPAND_POW",
+   "MACRO11",
+   "MACRO5",
+   "MACRO9",
+   "MACRO5",
+   "MACRO6",
+   "MACRO13",
+   "MACRO10",
+   "COLLECT",
+   "DERIV_LIFT",
+   "MACRO6"
+  ],
+  "final_per_probe": {
+   "CODE1": {
+    "pass": true,
+    "bounty": 1,
+    "behavior_ok": true,
+    "scope_ok": true,
+    "shrink": true
+   },
+   "CODE2": {
+    "pass": true,
+    "bounty": 1,
+    "behavior_ok": true,
+    "scope_ok": true,
+    "shrink": false
+   },
+   "CODE3": {
+    "pass": true,
+    "bounty": 1,
+    "behavior_ok": true,
+    "scope_ok": true,
+    "shrink": true
+   },
+   "CODE4": {
+    "pass": true,
+    "bounty": 1,
+    "behavior_ok": true,
+    "scope_ok": true,
+    "shrink": true
+   },
+   "CODE5": {
+    "pass": true,
+    "bounty": 1,
+    "behavior_ok": true,
+    "scope_ok": true,
+    "shrink": true
+   },
+   "CODE6": {
+    "pass": true,
+    "bounty": 1,
+    "behavior_ok": true,
+    "scope_ok": true,
+    "shrink": false
+   },
+   "CODE7": {
+    "pass": true,
+    "bounty": 1,
+    "behavior_ok": true,
+    "scope_ok": true,
+    "shrink": true
+   }
+  },
+  "final_pass_rate": 1.0,
+  "final_behavior_ok": 1.0,
+  "final_scope_ok": 1.0,
+  "final_code_score": 0.857,
+  "final_bounty": 7,
+  "bank": {},
+  "secs": 0.2
+ }
+]

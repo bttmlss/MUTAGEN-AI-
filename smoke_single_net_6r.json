@@ -1,0 +1,6635 @@
+{
+  "method": "single_net_prediction_machine",
+  "rounds": 6,
+  "lr": 0.005,
+  "kl": 0.02,
+  "hidden": 48,
+  "runs": [
+    {
+      "arm": "random",
+      "line": "m0",
+      "seed": 11,
+      "rounds": [
+        {
+          "round": 1,
+          "base_in": [
+            "EXPAND_POW",
+            "DISTRIBUTE",
+            "COLLECT"
+          ],
+          "champ": [
+            "FRESH1"
+          ],
+          "predicted_shape": {
+            "mean": {
+              "A": 5.5,
+              "B": 5.5,
+              "C": 5.5,
+              "D": 5.5
+            },
+            "spread": {
+              "A": 1.15,
+              "B": 1.15,
+              "C": 1.15,
+              "D": 1.15
+            }
+          },
+          "actual_distribution": {
+            "mean": {
+              "A": 4.8929,
+              "B": 7.1786,
+              "C": 6.3571,
+              "D": 1.2143
+            },
+            "spread": {
+              "A": 2.9074,
+              "B": 2.0711,
+              "C": 0.6662,
+              "D": 0.4103
+            },
+            "mean_combined": 282.71,
+            "max_combined": 756,
+            "best_rubric_seq": [
+              "EXPAND_POW",
+              "DISTRIBUTE",
+              "COLLECT",
+              "MACRO9"
+            ],
+            "n_units": 28
+          },
+          "band_hit": 68,
+          "reward": 0.68,
+          "z_score": 2.0701,
+          "cross": {
+            "gate": false,
+            "gate_bounty": 4,
+            "fresh": 1,
+            "fresh_mean": 1,
+            "fresh_kills": 0,
+            "unseen": 1,
+            "unseen_mean": 1,
+            "unseen_kills": 0,
+            "shape": 48.43,
+            "grid21": [
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "props": {
+            "g1": {
+              "n": 20,
+              "mean_R": 0.6886,
+              "mean_delta": -0.1524,
+              "frac_improve": 0.2,
+              "frac_kill": 0
+            },
+            "g2": {
+              "n": 8,
+              "mean_R": 0.6587,
+              "mean_delta": -0.1806,
+              "frac_improve": 0.125,
+              "frac_kill": 0
+            }
+          },
+          "bank": [
+            "FRESH1",
+            "FRESH2"
+          ],
+          "banked": [
+            "FRESH1",
+            "FRESH2"
+          ],
+          "secs": 0.31
+        },
+        {
+          "round": 2,
+          "base_in": [
+            "FRESH1"
+          ],
+          "champ": [
+            "FRESH4"
+          ],
+          "predicted_shape": {
+            "mean": {
+              "A": 5.5,
+              "B": 5.5,
+              "C": 5.5,
+              "D": 5.5
+            },
+            "spread": {
+              "A": 1.15,
+              "B": 1.15,
+              "C": 1.15,
+              "D": 1.15
+            }
+          },
+          "actual_distribution": {
+            "mean": {
+              "A": 4.4615,
+              "B": 6.0769,
+              "C": 6.0,
+              "D": 1.0
+            },
+            "spread": {
+              "A": 2.8179,
+              "B": 3.2096,
+              "C": 1.0377,
+              "D": 0.0
+            },
+            "mean_combined": 185.62,
+            "max_combined": 500,
+            "best_rubric_seq": [
+              "MACRO3",
+              "FRESH1"
+            ],
+            "n_units": 26
+          },
+          "band_hit": 68,
+          "reward": 0.68,
+          "z_score": 2.0622,
+          "cross": {
+            "gate": true,
+            "gate_bounty": 7,
+            "fresh": 1,
+            "fresh_mean": 1,
+            "fresh_kills": 0,
+            "unseen": 1,
+            "unseen_mean": 1,
+            "unseen_kills": 0,
+            "shape": 48.43,
+            "grid21": [
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "props": {
+            "g1": {
+              "n": 18,
+              "mean_R": 0.5152,
+              "mean_delta": -0.2706,
+              "frac_improve": 0.111,
+              "frac_kill": 0
+            },
+            "g2": {
+              "n": 8,
+              "mean_R": 0.6786,
+              "mean_delta": -0.1071,
+              "frac_improve": 0.125,
+              "frac_kill": 0
+            }
+          },
+          "bank": [
+            "FRESH1",
+            "FRESH2",
+            "FRESH3",
+            "FRESH4",
+            "FRESH5"
+          ],
+          "banked": [
+            "FRESH3",
+            "FRESH4",
+            "FRESH5"
+          ],
+          "secs": 0.3
+        },
+        {
+          "round": 3,
+          "base_in": [
+            "FRESH4"
+          ],
+          "champ": [
+            "FRESH4"
+          ],
+          "predicted_shape": {
+            "mean": {
+              "A": 5.5,
+              "B": 5.5,
+              "C": 5.5,
+              "D": 5.5
+            },
+            "spread": {
+              "A": 1.15,
+              "B": 1.15,
+              "C": 1.15,
+              "D": 1.15
+            }
+          },
+          "actual_distribution": {
+            "mean": {
+              "A": 6.25,
+              "B": 7.3571,
+              "C": 5.8929,
+              "D": 1.0
+            },
+            "spread": {
+              "A": 3.562,
+              "B": 3.1984,
+              "C": 1.0803,
+              "D": 0.0
+            },
+            "mean_combined": 296.04,
+            "max_combined": 500,
+            "best_rubric_seq": [
+              "FRESH4",
+              "FRESH4"
+            ],
+            "n_units": 28
+          },
+          "band_hit": 68,
+          "reward": 0.68,
+          "z_score": 2.1754,
+          "cross": {
+            "gate": true,
+            "gate_bounty": 7,
+            "fresh": 1,
+            "fresh_mean": 1,
+            "fresh_kills": 0,
+            "unseen": 1,
+            "unseen_mean": 1,
+            "unseen_kills": 0,
+            "shape": 48.43,
+            "grid21": [
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "props": {
+            "g1": {
+              "n": 20,
+              "mean_R": 0.636,
+              "mean_delta": -0.3412,
+              "frac_improve": 0.25,
+              "frac_kill": 0
+            },
+            "g2": {
+              "n": 8,
+              "mean_R": 0.8636,
+              "mean_delta": 0.0244,
+              "frac_improve": 0.25,
+              "frac_kill": 0
+            }
+          },
+          "bank": [
+            "FRESH1",
+            "FRESH2",
+            "FRESH3",
+            "FRESH4",
+            "FRESH5",
+            "FRESH6",
+            "FRESH7",
+            "FRESH8"
+          ],
+          "banked": [
+            "FRESH6",
+            "FRESH7",
+            "FRESH8"
+          ],
+          "secs": 0.42
+        },
+        {
+          "round": 4,
+          "base_in": [
+            "FRESH4"
+          ],
+          "champ": [
+            "FRESH4"
+          ],
+          "predicted_shape": {
+            "mean": {
+              "A": 5.5,
+              "B": 5.5,
+              "C": 5.5,
+              "D": 5.5
+            },
+            "spread": {
+              "A": 1.15,
+              "B": 1.15,
+              "C": 1.15,
+              "D": 1.15
+            }
+          },
+          "actual_distribution": {
+            "mean": {
+              "A": 6.3214,
+              "B": 7.4643,
+              "C": 5.6071,
+              "D": 1.0
+            },
+            "spread": {
+              "A": 3.241,
+              "B": 2.6252,
+              "C": 0.8594,
+              "D": 0.0
+            },
+            "mean_combined": 279.86,
+            "max_combined": 500,
+            "best_rubric_seq": [
+              "FRESH6"
+            ],
+            "n_units": 28
+          },
+          "band_hit": 68,
+          "reward": 0.68,
+          "z_score": 2.1907,
+          "cross": {
+            "gate": true,
+            "gate_bounty": 7,
+            "fresh": 1,
+            "fresh_mean": 1,
+            "fresh_kills": 0,
+            "unseen": 1,
+            "unseen_mean": 1,
+            "unseen_kills": 0,
+            "shape": 48.43,
+            "grid21": [
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "props": {
+            "g1": {
+              "n": 20,
+              "mean_R": 0.6924,
+              "mean_delta": -0.3076,
+              "frac_improve": 0,
+              "frac_kill": 0
+            },
+            "g2": {
+              "n": 8,
+              "mean_R": 0.7837,
+              "mean_delta": -0.1092,
+              "frac_improve": 0.125,
+              "frac_kill": 0.125
+            }
+          },
+          "bank": [
+            "FRESH1",
+            "FRESH2",
+            "FRESH3",
+            "FRESH4",
+            "FRESH5",
+            "FRESH6",
+            "FRESH8",
+            "FRESH9"
+          ],
+          "banked": [
+            "FRESH9"
+          ],
+          "secs": 0.38
+        },
+        {
+          "round": 5,
+          "base_in": [
+            "FRESH4"
+          ],
+          "champ": [
+            "FRESH4"
+          ],
+          "predicted_shape": {
+            "mean": {
+              "A": 5.5,
+              "B": 5.5,
+              "C": 5.5,
+              "D": 5.5
+            },
+            "spread": {
+              "A": 1.15,
+              "B": 1.15,
+              "C": 1.15,
+              "D": 1.15
+            }
+          },
+          "actual_distribution": {
+            "mean": {
+              "A": 6.9643,
+              "B": 7.5714,
+              "C": 5.7143,
+              "D": 1.0
+            },
+            "spread": {
+              "A": 3.6399,
+              "B": 3.4271,
+              "C": 0.8391,
+              "D": 0.0
+            },
+            "mean_combined": 340.89,
+            "max_combined": 600,
+            "best_rubric_seq": [
+              "FRESH4",
+              "FACTOR"
+            ],
+            "n_units": 28
+          },
+          "band_hit": 68,
+          "reward": 0.68,
+          "z_score": 2.2753,
+          "cross": {
+            "gate": true,
+            "gate_bounty": 7,
+            "fresh": 1,
+            "fresh_mean": 1,
+            "fresh_kills": 0,
+            "unseen": 1,
+            "unseen_mean": 1,
+            "unseen_kills": 0,
+            "shape": 48.43,
+            "grid21": [
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "props": {
+            "g1": {
+              "n": 20,
+              "mean_R": 0.6472,
+              "mean_delta": -0.3528,
+              "frac_improve": 0,
+              "frac_kill": 0
+            },
+            "g2": {
+              "n": 8,
+              "mean_R": 0.9464,
+              "mean_delta": 0.0536,
+              "frac_improve": 0.25,
+              "frac_kill": 0
+            }
+          },
+          "bank": [
+            "FRESH1",
+            "FRESH2",
+            "FRESH3",
+            "FRESH4",
+            "FRESH5",
+            "FRESH6",
+            "FRESH8",
+            "FRESH9"
+          ],
+          "banked": [],
+          "secs": 0.36
+        },
+        {
+          "round": 6,
+          "base_in": [
+            "FRESH4"
+          ],
+          "champ": [
+            "FRESH8"
+          ],
+          "predicted_shape": {
+            "mean": {
+              "A": 5.5,
+              "B": 5.5,
+              "C": 5.5,
+              "D": 5.5
+            },
+            "spread": {
+              "A": 1.15,
+              "B": 1.15,
+              "C": 1.15,
+              "D": 1.15
+            }
+          },
+          "actual_distribution": {
+            "mean": {
+              "A": 5.9643,
+              "B": 7.2143,
+              "C": 5.9643,
+              "D": 1.0
+            },
+            "spread": {
+              "A": 3.7175,
+              "B": 3.2111,
+              "C": 0.9442,
+              "D": 0.0
+            },
+            "mean_combined": 285.86,
+            "max_combined": 600,
+            "best_rubric_seq": [
+              "FRESH4",
+              "FACTOR"
+            ],
+            "n_units": 28
+          },
+          "band_hit": 68,
+          "reward": 0.68,
+          "z_score": 2.1413,
+          "cross": {
+            "gate": true,
+            "gate_bounty": 7,
+            "fresh": 1,
+            "fresh_mean": 1,
+            "fresh_kills": 0,
+            "unseen": 1,
+            "unseen_mean": 1,
+            "unseen_kills": 0,
+            "shape": 48.57,
+            "grid21": [
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "props": {
+            "g1": {
+              "n": 20,
+              "mean_R": 0.7393,
+              "mean_delta": -0.2607,
+              "frac_improve": 0,
+              "frac_kill": 0
+            },
+            "g2": {
+              "n": 8,
+              "mean_R": 0.5625,
+              "mean_delta": -0.3304,
+              "frac_improve": 0,
+              "frac_kill": 0
+            }
+          },
+          "bank": [
+            "FRESH1",
+            "FRESH10",
+            "FRESH11",
+            "FRESH12",
+            "FRESH2",
+            "FRESH3",
+            "FRESH8",
+            "FRESH9"
+          ],
+          "banked": [
+            "FRESH10",
+            "FRESH11",
+            "FRESH12"
+          ],
+          "secs": 0.48
+        }
+      ],
+      "final": [
+        "FRESH8"
+      ],
+      "final_provenance": null,
+      "bank": {
+        "FRESH1": {
+          "combo": [
+            "EXPAND_POW",
+            "EXPAND_POW",
+            "DISTRIBUTE",
+            "ADD_CANCEL"
+          ],
+          "punch": 4,
+          "fire_rate": 1,
+          "born": 1
+        },
+        "FRESH2": {
+          "combo": [
+            "EXPAND_POW",
+            "EXPAND_POW",
+            "DISTRIBUTE"
+          ],
+          "punch": 3,
+          "fire_rate": 1,
+          "born": 1
+        },
+        "FRESH3": {
+          "combo": [
+            "EXPAND_POW",
+            "EXPAND_POW",
+            "DISTRIBUTE",
+            "ADD_CANCEL",
+            "EXPAND_POW",
+            "EXPAND_POW"
+          ],
+          "punch": 6,
+          "fire_rate": 1,
+          "born": 2
+        },
+        "FRESH8": {
+          "combo": [
+            "EXPAND_POW",
+            "DISTRIBUTE",
+            "ADD_CANCEL",
+            "EXPAND_POW"
+          ],
+          "punch": 4,
+          "fire_rate": 1,
+          "born": 3
+        },
+        "FRESH9": {
+          "combo": [
+            "EXPAND_POW",
+            "DISTRIBUTE",
+            "ADD_CANCEL",
+            "EXPAND_POW",
+            "EXPAND_POW",
+            "EXPAND_POW",
+            "EXPAND_POW"
+          ],
+          "punch": 7,
+          "fire_rate": 1,
+          "born": 4
+        },
+        "FRESH10": {
+          "combo": [
+            "EXPAND_POW",
+            "DISTRIBUTE",
+            "ADD_CANCEL",
+            "EXPAND_POW",
+            "EXPAND_POW",
+            "FACTOR"
+          ],
+          "punch": 6,
+          "fire_rate": 1,
+          "born": 6
+        },
+        "FRESH11": {
+          "combo": [
+            "EXPAND_POW",
+            "EXPAND_POW",
+            "DISTRIBUTE",
+            "EXPAND_POW",
+            "EXPAND_POW",
+            "EXPAND_POW"
+          ],
+          "punch": 6,
+          "fire_rate": 1,
+          "born": 6
+        },
+        "FRESH12": {
+          "combo": [
+            "EXPAND_POW",
+            "EXPAND_POW",
+            "DISTRIBUTE",
+            "EXPAND_POW"
+          ],
+          "punch": 4,
+          "fire_rate": 1,
+          "born": 6
+        }
+      },
+      "token_table": null
+    },
+    {
+      "arm": "random",
+      "line": "l0",
+      "seed": 11,
+      "rounds": [
+        {
+          "round": 1,
+          "base_in": [
+            "SUM_CUBES",
+            "EXPAND_POW",
+            "DISTRIBUTE"
+          ],
+          "champ": [
+            "FRESH1"
+          ],
+          "predicted_shape": {
+            "mean": {
+              "A": 5.5,
+              "B": 5.5,
+              "C": 5.5,
+              "D": 5.5
+            },
+            "spread": {
+              "A": 1.15,
+              "B": 1.15,
+              "C": 1.15,
+              "D": 1.15
+            }
+          },
+          "actual_distribution": {
+            "mean": {
+              "A": 3.7143,
+              "B": 6.5714,
+              "C": 6.9643,
+              "D": 1.0
+            },
+            "spread": {
+              "A": 1.9614,
+              "B": 1.208,
+              "C": 0.6804,
+              "D": 0.0
+            },
+            "mean_combined": 176.86,
+            "max_combined": 441,
+            "best_rubric_seq": [
+              "MACRO5",
+              "SUM_CUBES",
+              "EXPAND_POW",
+              "DISTRIBUTE"
+            ],
+            "n_units": 28
+          },
+          "band_hit": 68,
+          "reward": 0.68,
+          "z_score": 2.2665,
+          "cross": {
+            "gate": false,
+            "gate_bounty": 3,
+            "fresh": 1,
+            "fresh_mean": 1,
+            "fresh_kills": 0,
+            "unseen": 1,
+            "unseen_mean": 1,
+            "unseen_kills": 0,
+            "shape": 52.57,
+            "grid21": [
+              1.0,
+              0.0,
+              1.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "props": {
+            "g1": {
+              "n": 20,
+              "mean_R": 0.6439,
+              "mean_delta": -0.0363,
+              "frac_improve": 0.4,
+              "frac_kill": 0
+            },
+            "g2": {
+              "n": 8,
+              "mean_R": 0.6183,
+              "mean_delta": -0.1138,
+              "frac_improve": 0.125,
+              "frac_kill": 0
+            }
+          },
+          "bank": [
+            "FRESH1",
+            "FRESH2",
+            "FRESH3"
+          ],
+          "banked": [
+            "FRESH1",
+            "FRESH2",
+            "FRESH3"
+          ],
+          "secs": 0.32
+        },
+        {
+          "round": 2,
+          "base_in": [
+            "FRESH1"
+          ],
+          "champ": [
+            "FRESH1"
+          ],
+          "predicted_shape": {
+            "mean": {
+              "A": 5.5,
+              "B": 5.5,
+              "C": 5.5,
+              "D": 5.5
+            },
+            "spread": {
+              "A": 1.15,
+              "B": 1.15,
+              "C": 1.15,
+              "D": 1.15
+            }
+          },
+          "actual_distribution": {
+            "mean": {
+              "A": 4.0741,
+              "B": 5.9259,
+              "C": 6.4815,
+              "D": 1.0
+            },
+            "spread": {
+              "A": 2.0171,
+              "B": 2.6795,
+              "C": 0.7874,
+              "D": 0.0
+            },
+            "mean_combined": 176.11,
+            "max_combined": 420,
+            "best_rubric_seq": [
+              "MACRO2",
+              "FRESH1"
+            ],
+            "n_units": 27
+          },
+          "band_hit": 68,
+          "reward": 0.68,
+          "z_score": 2.1282,
+          "cross": {
+            "gate": false,
+            "gate_bounty": 3,
+            "fresh": 1,
+            "fresh_mean": 1,
+            "fresh_kills": 0,
+            "unseen": 1,
+            "unseen_mean": 1,
+            "unseen_kills": 0,
+            "shape": 52.57,
+            "grid21": [
+              1.0,
+              0.0,
+              1.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "props": {
+            "g1": {
+              "n": 19,
+              "mean_R": 0.5492,
+              "mean_delta": -0.1651,
+              "frac_improve": 0.158,
+              "frac_kill": 0
+            },
+            "g2": {
+              "n": 8,
+              "mean_R": 0.625,
+              "mean_delta": -0.0893,
+              "frac_improve": 0,
+              "frac_kill": 0
+            }
+          },
+          "bank": [
+            "FRESH1",
+            "FRESH2",
+            "FRESH3"
+          ],
+          "banked": [],
+          "secs": 0.53
+        },
+        {
+          "round": 3,
+          "base_in": [
+            "FRESH1"
+          ],
+          "champ": [
+            "FRESH1"
+          ],
+          "predicted_shape": {
+            "mean": {
+              "A": 5.5,
+              "B": 5.5,
+              "C": 5.5,
+              "D": 5.5
+            },
+            "spread": {
+              "A": 1.15,
+              "B": 1.15,
+              "C": 1.15,
+              "D": 1.15
+            }
+          },
+          "actual_distribution": {
+            "mean": {
+              "A": 3.7857,
+              "B": 5.6429,
+              "C": 6.5357,
+              "D": 1.0
+            },
+            "spread": {
+              "A": 2.2576,
+              "B": 2.6755,
+              "C": 0.5658,
+              "D": 0.0
+            },
+            "mean_combined": 163.46,
+            "max_combined": 600,
+            "best_rubric_seq": [
+              "MACRO3",
+              "FRESH1"
+            ],
+            "n_units": 28
+          },
+          "band_hit": 68,
+          "reward": 0.68,
+          "z_score": 2.1689,
+          "cross": {
+            "gate": false,
+            "gate_bounty": 3,
+            "fresh": 1,
+            "fresh_mean": 1,
+            "fresh_kills": 0,
+            "unseen": 1,
+            "unseen_mean": 1,
+            "unseen_kills": 0,
+            "shape": 52.57,
+            "grid21": [
+              1.0,
+              0.0,
+              1.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "props": {
+            "g1": {
+              "n": 20,
+              "mean_R": 0.5143,
+              "mean_delta": -0.2,
+              "frac_improve": 0.1,
+              "frac_kill": 0
+            },
+            "g2": {
+              "n": 8,
+              "mean_R": 0.5804,
+              "mean_delta": -0.1339,
+              "frac_improve": 0,
+              "frac_kill": 0
+            }
+          },
+          "bank": [
+            "FRESH1",
+            "FRESH2",
+            "FRESH3"
+          ],
+          "banked": [],
+          "secs": 0.25
+        },
+        {
+          "round": 4,
+          "base_in": [
+            "FRESH1"
+          ],
+          "champ": [
+            "FRESH1"
+          ],
+          "predicted_shape": {
+            "mean": {
+              "A": 5.5,
+              "B": 5.5,
+              "C": 5.5,
+              "D": 5.5
+            },
+            "spread": {
+              "A": 1.15,
+              "B": 1.15,
+              "C": 1.15,
+              "D": 1.15
+            }
+          },
+          "actual_distribution": {
+            "mean": {
+              "A": 4.0741,
+              "B": 5.8889,
+              "C": 6.3333,
+              "D": 1.0
+            },
+            "spread": {
+              "A": 2.1244,
+              "B": 2.2825,
+              "C": 0.6086,
+              "D": 0.0
+            },
+            "mean_combined": 165.7,
+            "max_combined": 400,
+            "best_rubric_seq": [
+              "MACRO3"
+            ],
+            "n_units": 27
+          },
+          "band_hit": 68,
+          "reward": 0.68,
+          "z_score": 2.1159,
+          "cross": {
+            "gate": false,
+            "gate_bounty": 3,
+            "fresh": 1,
+            "fresh_mean": 1,
+            "fresh_kills": 0,
+            "unseen": 1,
+            "unseen_mean": 1,
+            "unseen_kills": 0,
+            "shape": 52.57,
+            "grid21": [
+              1.0,
+              0.0,
+              1.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "props": {
+            "g1": {
+              "n": 19,
+              "mean_R": 0.5461,
+              "mean_delta": -0.1681,
+              "frac_improve": 0.105,
+              "frac_kill": 0
+            },
+            "g2": {
+              "n": 8,
+              "mean_R": 0.625,
+              "mean_delta": -0.0893,
+              "frac_improve": 0,
+              "frac_kill": 0
+            }
+          },
+          "bank": [
+            "FRESH1",
+            "FRESH2",
+            "FRESH3"
+          ],
+          "banked": [],
+          "secs": 0.59
+        },
+        {
+          "round": 5,
+          "base_in": [
+            "FRESH1"
+          ],
+          "champ": [
+            "FRESH1"
+          ],
+          "predicted_shape": {
+            "mean": {
+              "A": 5.5,
+              "B": 5.5,
+              "C": 5.5,
+              "D": 5.5
+            },
+            "spread": {
+              "A": 1.15,
+              "B": 1.15,
+              "C": 1.15,
+              "D": 1.15
+            }
+          },
+          "actual_distribution": {
+            "mean": {
+              "A": 3.8889,
+              "B": 5.5556,
+              "C": 6.4444,
+              "D": 1.0
+            },
+            "spread": {
+              "A": 2.183,
+              "B": 2.6294,
+              "C": 0.4969,
+              "D": 0.0
+            },
+            "mean_combined": 164.56,
+            "max_combined": 600,
+            "best_rubric_seq": [
+              "MACRO3",
+              "FRESH1"
+            ],
+            "n_units": 27
+          },
+          "band_hit": 68,
+          "reward": 0.68,
+          "z_score": 2.1458,
+          "cross": {
+            "gate": false,
+            "gate_bounty": 3,
+            "fresh": 1,
+            "fresh_mean": 1,
+            "fresh_kills": 0,
+            "unseen": 1,
+            "unseen_mean": 1,
+            "unseen_kills": 0,
+            "shape": 52.57,
+            "grid21": [
+              1.0,
+              0.0,
+              1.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "props": {
+            "g1": {
+              "n": 19,
+              "mean_R": 0.4646,
+              "mean_delta": -0.2497,
+              "frac_improve": 0.053,
+              "frac_kill": 0
+            },
+            "g2": {
+              "n": 8,
+              "mean_R": 0.6875,
+              "mean_delta": -0.0268,
+              "frac_improve": 0,
+              "frac_kill": 0
+            }
+          },
+          "bank": [
+            "FRESH1",
+            "FRESH2",
+            "FRESH3",
+            "FRESH4"
+          ],
+          "banked": [
+            "FRESH4"
+          ],
+          "secs": 0.26
+        },
+        {
+          "round": 6,
+          "base_in": [
+            "FRESH1"
+          ],
+          "champ": [
+            "FRESH1"
+          ],
+          "predicted_shape": {
+            "mean": {
+              "A": 5.5,
+              "B": 5.5,
+              "C": 5.5,
+              "D": 5.5
+            },
+            "spread": {
+              "A": 1.15,
+              "B": 1.15,
+              "C": 1.15,
+              "D": 1.15
+            }
+          },
+          "actual_distribution": {
+            "mean": {
+              "A": 4.0741,
+              "B": 6.1111,
+              "C": 6.3704,
+              "D": 1.0
+            },
+            "spread": {
+              "A": 2.0714,
+              "B": 2.2333,
+              "C": 0.5543,
+              "D": 0.0
+            },
+            "mean_combined": 174.44,
+            "max_combined": 600,
+            "best_rubric_seq": [
+              "MACRO3",
+              "FRESH1"
+            ],
+            "n_units": 27
+          },
+          "band_hit": 68,
+          "reward": 0.68,
+          "z_score": 2.129,
+          "cross": {
+            "gate": false,
+            "gate_bounty": 3,
+            "fresh": 1,
+            "fresh_mean": 1,
+            "fresh_kills": 0,
+            "unseen": 1,
+            "unseen_mean": 1,
+            "unseen_kills": 0,
+            "shape": 52.57,
+            "grid21": [
+              1.0,
+              0.0,
+              1.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "props": {
+            "g1": {
+              "n": 19,
+              "mean_R": 0.5827,
+              "mean_delta": -0.1316,
+              "frac_improve": 0.053,
+              "frac_kill": 0
+            },
+            "g2": {
+              "n": 8,
+              "mean_R": 0.625,
+              "mean_delta": -0.0893,
+              "frac_improve": 0,
+              "frac_kill": 0
+            }
+          },
+          "bank": [
+            "FRESH1",
+            "FRESH2",
+            "FRESH3",
+            "FRESH4",
+            "FRESH5",
+            "FRESH6"
+          ],
+          "banked": [
+            "FRESH5",
+            "FRESH6"
+          ],
+          "secs": 0.35
+        }
+      ],
+      "final": [
+        "FRESH1"
+      ],
+      "final_provenance": null,
+      "bank": {
+        "FRESH1": {
+          "combo": [
+            "SUM_CUBES",
+            "EXPAND_POW",
+            "DISTRIBUTE",
+            "DISTRIBUTE",
+            "EXPAND_POW",
+            "EXPAND_POW",
+            "DISTRIBUTE",
+            "DISTRIBUTE"
+          ],
+          "punch": 8,
+          "fire_rate": 1,
+          "born": 1
+        },
+        "FRESH2": {
+          "combo": [
+            "SUM_CUBES",
+            "EXPAND_POW",
+            "DISTRIBUTE",
+            "ADD_CANCEL",
+            "EXPAND_POW",
+            "DISTRIBUTE"
+          ],
+          "punch": 6,
+          "fire_rate": 1,
+          "born": 1
+        },
+        "FRESH3": {
+          "combo": [
+            "SUM_CUBES",
+            "EXPAND_POW",
+            "DISTRIBUTE",
+            "DISTRIBUTE",
+            "EXPAND_POW",
+            "DISTRIBUTE"
+          ],
+          "punch": 6,
+          "fire_rate": 1,
+          "born": 1
+        },
+        "FRESH4": {
+          "combo": [
+            "SPLIT_COEFF",
+            "SUM_CUBES",
+            "EXPAND_POW",
+            "DISTRIBUTE",
+            "DISTRIBUTE",
+            "EXPAND_POW",
+            "EXPAND_POW",
+            "DISTRIBUTE",
+            "DISTRIBUTE"
+          ],
+          "punch": 9,
+          "fire_rate": 1,
+          "born": 5
+        },
+        "FRESH5": {
+          "combo": [
+            "SPLIT_COEFF",
+            "SUM_CUBES",
+            "EXPAND_POW",
+            "DISTRIBUTE",
+            "DISTRIBUTE",
+            "EXPAND_POW",
+            "EXPAND_POW",
+            "DISTRIBUTE",
+            "DISTRIBUTE",
+            "SPLIT_COEFF"
+          ],
+          "punch": 10,
+          "fire_rate": 1,
+          "born": 6
+        },
+        "FRESH6": {
+          "combo": [
+            "SUM_CUBES",
+            "EXPAND_POW",
+            "DISTRIBUTE",
+            "DISTRIBUTE",
+            "EXPAND_POW",
+            "EXPAND_POW",
+            "DISTRIBUTE",
+            "DISTRIBUTE",
+            "SPLIT_COEFF"
+          ],
+          "punch": 9,
+          "fire_rate": 1,
+          "born": 6
+        }
+      },
+      "token_table": null
+    },
+    {
+      "arm": "net",
+      "line": "m0",
+      "seed": 11,
+      "rounds": [
+        {
+          "round": 1,
+          "base_in": [
+            "EXPAND_POW",
+            "DISTRIBUTE",
+            "COLLECT"
+          ],
+          "champ": [
+            "FRESH1"
+          ],
+          "predicted_shape": {
+            "mean": {
+              "A": 5.5,
+              "B": 5.5,
+              "C": 5.5,
+              "D": 5.5
+            },
+            "spread": {
+              "A": 1.15,
+              "B": 1.15,
+              "C": 1.15,
+              "D": 1.15
+            }
+          },
+          "actual_distribution": {
+            "mean": {
+              "A": 4.3214,
+              "B": 6.75,
+              "C": 6.4643,
+              "D": 1.0714
+            },
+            "spread": {
+              "A": 2.4061,
+              "B": 2.4731,
+              "C": 0.7311,
+              "D": 0.2575
+            },
+            "mean_combined": 234.93,
+            "max_combined": 756,
+            "best_rubric_seq": [
+              "EXPAND_POW",
+              "DISTRIBUTE",
+              "COLLECT",
+              "MACRO11"
+            ],
+            "n_units": 28
+          },
+          "band_hit": 68,
+          "reward": 0.68,
+          "z_score": 2.1265,
+          "cross": {
+            "gate": false,
+            "gate_bounty": 4,
+            "fresh": 1,
+            "fresh_mean": 1,
+            "fresh_kills": 0,
+            "unseen": 1,
+            "unseen_mean": 1,
+            "unseen_kills": 0,
+            "shape": 48.43,
+            "grid21": [
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "props": {
+            "g1": {
+              "n": 20,
+              "mean_R": 0.6038,
+              "mean_delta": -0.2371,
+              "frac_improve": 0.15,
+              "frac_kill": 0
+            },
+            "g2": {
+              "n": 8,
+              "mean_R": 0.7074,
+              "mean_delta": -0.0605,
+              "frac_improve": 0.125,
+              "frac_kill": 0
+            }
+          },
+          "bank": [
+            "FRESH1",
+            "FRESH2"
+          ],
+          "banked": [
+            "FRESH1",
+            "FRESH2"
+          ],
+          "secs": 0.56,
+          "net": {
+            "train": {
+              "loss": 0.0032259463445583466,
+              "n": 28,
+              "grad_norm": 0.007214162192427723
+            },
+            "shape_train": {
+              "shape_loss": 3.1759,
+              "shape_loss_start": 3.7118,
+              "n_groups": 5
+            },
+            "predicted_shape": {
+              "mean": {
+                "A": 5.5,
+                "B": 5.5,
+                "C": 5.5,
+                "D": 5.5
+              },
+              "spread": {
+                "A": 1.15,
+                "B": 1.15,
+                "C": 1.15,
+                "D": 1.15
+              }
+            },
+            "actual_distribution": {
+              "mean": {
+                "A": 4.3214,
+                "B": 6.75,
+                "C": 6.4643,
+                "D": 1.0714
+              },
+              "spread": {
+                "A": 2.4061,
+                "B": 2.4731,
+                "C": 0.7311,
+                "D": 0.2575
+              },
+              "mean_combined": 234.93,
+              "max_combined": 756,
+              "best_rubric_seq": [
+                "EXPAND_POW",
+                "DISTRIBUTE",
+                "COLLECT",
+                "MACRO11"
+              ],
+              "n_units": 28
+            },
+            "band_hit": 68,
+            "reward": 0.68,
+            "z_score": 2.1265,
+            "state_metrics": {
+              "kl_to_prior": 0.0001,
+              "entropy": 4.77,
+              "entropy_prior": 4.7714,
+              "tv_to_prior": 0.0045,
+              "max_prob": 0.039
+            },
+            "op_mass": {
+              "replace": 0.113,
+              "insert": 0.693,
+              "delete": 0.116,
+              "swap": 0.078
+            },
+            "class_mass": {
+              "EXPAND": 0.048,
+              "FACTOR": 0.038,
+              "COLLECT": 0.012,
+              "PAD": 0.013,
+              "BANK": 0.038,
+              "MACRO": 0.658
+            }
+          }
+        },
+        {
+          "round": 2,
+          "base_in": [
+            "FRESH1"
+          ],
+          "champ": [
+            "FRESH1"
+          ],
+          "predicted_shape": {
+            "mean": {
+              "A": 4.0499,
+              "B": 7.057,
+              "C": 6.7244,
+              "D": 1.0
+            },
+            "spread": {
+              "A": 2.5414,
+              "B": 2.6186,
+              "C": 0.6736,
+              "D": 0.35
+            }
+          },
+          "actual_distribution": {
+            "mean": {
+              "A": 4.3571,
+              "B": 6.3571,
+              "C": 6.0714,
+              "D": 1.0
+            },
+            "spread": {
+              "A": 2.3636,
+              "B": 2.8687,
+              "C": 0.9231,
+              "D": 0.0
+            },
+            "mean_combined": 186.79,
+            "max_combined": 480,
+            "best_rubric_seq": [
+              "MACRO2",
+              "FRESH1"
+            ],
+            "n_units": 28
+          },
+          "band_hit": 99.7,
+          "reward": 0.997,
+          "z_score": 0.5408,
+          "cross": {
+            "gate": false,
+            "gate_bounty": 4,
+            "fresh": 1,
+            "fresh_mean": 1,
+            "fresh_kills": 0,
+            "unseen": 1,
+            "unseen_mean": 1,
+            "unseen_kills": 0,
+            "shape": 48.43,
+            "grid21": [
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "props": {
+            "g1": {
+              "n": 20,
+              "mean_R": 0.5214,
+              "mean_delta": -0.2643,
+              "frac_improve": 0.05,
+              "frac_kill": 0
+            },
+            "g2": {
+              "n": 8,
+              "mean_R": 0.7768,
+              "mean_delta": 0.0446,
+              "frac_improve": 0.25,
+              "frac_kill": 0
+            }
+          },
+          "bank": [
+            "FRESH1",
+            "FRESH2",
+            "FRESH3",
+            "FRESH4"
+          ],
+          "banked": [
+            "FRESH3",
+            "FRESH4"
+          ],
+          "secs": 0.13,
+          "net": {
+            "train": {
+              "loss": -0.0053072387529498844,
+              "n": 28,
+              "grad_norm": 0.15644708722286021
+            },
+            "shape_train": {
+              "shape_loss": 0.7133,
+              "shape_loss_start": 0.7034,
+              "n_groups": 5
+            },
+            "predicted_shape": {
+              "mean": {
+                "A": 4.0499,
+                "B": 7.057,
+                "C": 6.7244,
+                "D": 1.0
+              },
+              "spread": {
+                "A": 2.5414,
+                "B": 2.6186,
+                "C": 0.6736,
+                "D": 0.35
+              }
+            },
+            "actual_distribution": {
+              "mean": {
+                "A": 4.3571,
+                "B": 6.3571,
+                "C": 6.0714,
+                "D": 1.0
+              },
+              "spread": {
+                "A": 2.3636,
+                "B": 2.8687,
+                "C": 0.9231,
+                "D": 0.0
+              },
+              "mean_combined": 186.79,
+              "max_combined": 480,
+              "best_rubric_seq": [
+                "MACRO2",
+                "FRESH1"
+              ],
+              "n_units": 28
+            },
+            "band_hit": 99.7,
+            "reward": 0.997,
+            "z_score": 0.5408,
+            "state_metrics": {
+              "kl_to_prior": 0.0,
+              "entropy": 3.8146,
+              "entropy_prior": 3.8103,
+              "tv_to_prior": 0.0038,
+              "max_prob": 0.1017
+            },
+            "op_mass": {
+              "replace": 0.288,
+              "insert": 0.712
+            },
+            "class_mass": {
+              "EXPAND": 0.084,
+              "FACTOR": 0.063,
+              "COLLECT": 0.021,
+              "PAD": 0.021,
+              "BANK": 0.562,
+              "MACRO": 0.25
+            }
+          }
+        },
+        {
+          "round": 3,
+          "base_in": [
+            "FRESH1"
+          ],
+          "champ": [
+            "FRESH1"
+          ],
+          "predicted_shape": {
+            "mean": {
+              "A": 3.9941,
+              "B": 6.8797,
+              "C": 6.5171,
+              "D": 1.0
+            },
+            "spread": {
+              "A": 2.4458,
+              "B": 2.8626,
+              "C": 0.7348,
+              "D": 0.35
+            }
+          },
+          "actual_distribution": {
+            "mean": {
+              "A": 5.3571,
+              "B": 7.2857,
+              "C": 5.5357,
+              "D": 1.0
+            },
+            "spread": {
+              "A": 1.7771,
+              "B": 1.906,
+              "C": 0.7784,
+              "D": 0.0
+            },
+            "mean_combined": 221.86,
+            "max_combined": 405,
+            "best_rubric_seq": [
+              "MACRO5",
+              "FRESH1"
+            ],
+            "n_units": 28
+          },
+          "band_hit": 99.7,
+          "reward": 0.997,
+          "z_score": 0.7557,
+          "cross": {
+            "gate": false,
+            "gate_bounty": 4,
+            "fresh": 1,
+            "fresh_mean": 1,
+            "fresh_kills": 0,
+            "unseen": 1,
+            "unseen_mean": 1,
+            "unseen_kills": 0,
+            "shape": 48.43,
+            "grid21": [
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "props": {
+            "g1": {
+              "n": 20,
+              "mean_R": 0.6744,
+              "mean_delta": -0.0886,
+              "frac_improve": 0.4,
+              "frac_kill": 0
+            },
+            "g2": {
+              "n": 8,
+              "mean_R": 0.7561,
+              "mean_delta": -0.0296,
+              "frac_improve": 0,
+              "frac_kill": 0
+            }
+          },
+          "bank": [
+            "FRESH1",
+            "FRESH2",
+            "FRESH3",
+            "FRESH4",
+            "FRESH5"
+          ],
+          "banked": [
+            "FRESH5"
+          ],
+          "secs": 0.2,
+          "net": {
+            "train": {
+              "loss": 0.07605180652884293,
+              "n": 28,
+              "grad_norm": 0.15524664867466384
+            },
+            "shape_train": {
+              "shape_loss": 0.6772,
+              "shape_loss_start": 0.8127,
+              "n_groups": 5
+            },
+            "predicted_shape": {
+              "mean": {
+                "A": 3.9941,
+                "B": 6.8797,
+                "C": 6.5171,
+                "D": 1.0
+              },
+              "spread": {
+                "A": 2.4458,
+                "B": 2.8626,
+                "C": 0.7348,
+                "D": 0.35
+              }
+            },
+            "actual_distribution": {
+              "mean": {
+                "A": 5.3571,
+                "B": 7.2857,
+                "C": 5.5357,
+                "D": 1.0
+              },
+              "spread": {
+                "A": 1.7771,
+                "B": 1.906,
+                "C": 0.7784,
+                "D": 0.0
+              },
+              "mean_combined": 221.86,
+              "max_combined": 405,
+              "best_rubric_seq": [
+                "MACRO5",
+                "FRESH1"
+              ],
+              "n_units": 28
+            },
+            "band_hit": 99.7,
+            "reward": 0.997,
+            "z_score": 0.7557,
+            "state_metrics": {
+              "kl_to_prior": 0.0002,
+              "entropy": 4.1353,
+              "entropy_prior": 4.1272,
+              "tv_to_prior": 0.0087,
+              "max_prob": 0.0507
+            },
+            "op_mass": {
+              "replace": 0.323,
+              "insert": 0.677
+            },
+            "class_mass": {
+              "EXPAND": 0.08,
+              "FACTOR": 0.06,
+              "COLLECT": 0.02,
+              "PAD": 0.02,
+              "BANK": 0.593,
+              "MACRO": 0.227
+            }
+          }
+        },
+        {
+          "round": 4,
+          "base_in": [
+            "FRESH1"
+          ],
+          "champ": [
+            "FRESH7"
+          ],
+          "predicted_shape": {
+            "mean": {
+              "A": 4.4744,
+              "B": 7.1659,
+              "C": 6.0762,
+              "D": 1.0
+            },
+            "spread": {
+              "A": 2.0869,
+              "B": 2.4549,
+              "C": 0.7084,
+              "D": 0.35
+            }
+          },
+          "actual_distribution": {
+            "mean": {
+              "A": 4.8929,
+              "B": 6.5357,
+              "C": 5.8214,
+              "D": 1.0
+            },
+            "spread": {
+              "A": 2.127,
+              "B": 2.8596,
+              "C": 0.9656,
+              "D": 0.0
+            },
+            "mean_combined": 204.18,
+            "max_combined": 480,
+            "best_rubric_seq": [
+              "MACRO2",
+              "FRESH1"
+            ],
+            "n_units": 28
+          },
+          "band_hit": 99.7,
+          "reward": 0.997,
+          "z_score": 0.3086,
+          "cross": {
+            "gate": true,
+            "gate_bounty": 5.5,
+            "fresh": 1,
+            "fresh_mean": 1,
+            "fresh_kills": 0,
+            "unseen": 1,
+            "unseen_mean": 1,
+            "unseen_kills": 0,
+            "shape": 53.0,
+            "grid21": [
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "props": {
+            "g1": {
+              "n": 20,
+              "mean_R": 0.5476,
+              "mean_delta": -0.2381,
+              "frac_improve": 0,
+              "frac_kill": 0
+            },
+            "g2": {
+              "n": 8,
+              "mean_R": 0.8125,
+              "mean_delta": 0.0268,
+              "frac_improve": 0.125,
+              "frac_kill": 0
+            }
+          },
+          "bank": [
+            "FRESH1",
+            "FRESH2",
+            "FRESH3",
+            "FRESH4",
+            "FRESH5",
+            "FRESH6",
+            "FRESH7"
+          ],
+          "banked": [
+            "FRESH6",
+            "FRESH7"
+          ],
+          "secs": 0.15,
+          "net": {
+            "train": {
+              "loss": 0.1923433962571674,
+              "n": 28,
+              "grad_norm": 0.30145330303874
+            },
+            "shape_train": {
+              "shape_loss": 0.5812,
+              "shape_loss_start": 0.618,
+              "n_groups": 5
+            },
+            "predicted_shape": {
+              "mean": {
+                "A": 4.4744,
+                "B": 7.1659,
+                "C": 6.0762,
+                "D": 1.0
+              },
+              "spread": {
+                "A": 2.0869,
+                "B": 2.4549,
+                "C": 0.7084,
+                "D": 0.35
+              }
+            },
+            "actual_distribution": {
+              "mean": {
+                "A": 4.8929,
+                "B": 6.5357,
+                "C": 5.8214,
+                "D": 1.0
+              },
+              "spread": {
+                "A": 2.127,
+                "B": 2.8596,
+                "C": 0.9656,
+                "D": 0.0
+              },
+              "mean_combined": 204.18,
+              "max_combined": 480,
+              "best_rubric_seq": [
+                "MACRO2",
+                "FRESH1"
+              ],
+              "n_units": 28
+            },
+            "band_hit": 99.7,
+            "reward": 0.997,
+            "z_score": 0.3086,
+            "state_metrics": {
+              "kl_to_prior": 0.0003,
+              "entropy": 4.2391,
+              "entropy_prior": 4.2376,
+              "tv_to_prior": 0.0101,
+              "max_prob": 0.0412
+            },
+            "op_mass": {
+              "replace": 0.328,
+              "insert": 0.672
+            },
+            "class_mass": {
+              "EXPAND": 0.079,
+              "FACTOR": 0.059,
+              "COLLECT": 0.02,
+              "PAD": 0.02,
+              "BANK": 0.604,
+              "MACRO": 0.219
+            }
+          }
+        },
+        {
+          "round": 5,
+          "base_in": [
+            "FRESH7"
+          ],
+          "champ": [
+            "FRESH8"
+          ],
+          "predicted_shape": {
+            "mean": {
+              "A": 4.6628,
+              "B": 7.109,
+              "C": 5.9267,
+              "D": 1.0
+            },
+            "spread": {
+              "A": 1.9999,
+              "B": 2.5085,
+              "C": 0.7508,
+              "D": 0.35
+            }
+          },
+          "actual_distribution": {
+            "mean": {
+              "A": 5.3214,
+              "B": 7.4286,
+              "C": 6.0714,
+              "D": 1.0
+            },
+            "spread": {
+              "A": 2.7393,
+              "B": 2.499,
+              "C": 0.7525,
+              "D": 0.0
+            },
+            "mean_combined": 261.68,
+            "max_combined": 500,
+            "best_rubric_seq": [
+              "MACRO3",
+              "FRESH7"
+            ],
+            "n_units": 28
+          },
+          "band_hit": 99.7,
+          "reward": 0.997,
+          "z_score": 0.275,
+          "cross": {
+            "gate": false,
+            "gate_bounty": 6,
+            "fresh": 1,
+            "fresh_mean": 1,
+            "fresh_kills": 0,
+            "unseen": 1,
+            "unseen_mean": 1,
+            "unseen_kills": 0,
+            "shape": 51.14,
+            "grid21": [
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              0.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "props": {
+            "g1": {
+              "n": 20,
+              "mean_R": 0.7123,
+              "mean_delta": -0.2877,
+              "frac_improve": 0,
+              "frac_kill": 0
+            },
+            "g2": {
+              "n": 8,
+              "mean_R": 0.7232,
+              "mean_delta": -0.1161,
+              "frac_improve": 0.125,
+              "frac_kill": 0
+            }
+          },
+          "bank": [
+            "FRESH1",
+            "FRESH10",
+            "FRESH2",
+            "FRESH3",
+            "FRESH6",
+            "FRESH7",
+            "FRESH8",
+            "FRESH9"
+          ],
+          "banked": [
+            "FRESH8",
+            "FRESH9",
+            "FRESH10"
+          ],
+          "secs": 0.17,
+          "net": {
+            "train": {
+              "loss": -0.31244541625273975,
+              "n": 28,
+              "grad_norm": 0.17373120571751915
+            },
+            "shape_train": {
+              "shape_loss": 0.7957,
+              "shape_loss_start": 0.8307,
+              "n_groups": 5
+            },
+            "predicted_shape": {
+              "mean": {
+                "A": 4.6628,
+                "B": 7.109,
+                "C": 5.9267,
+                "D": 1.0
+              },
+              "spread": {
+                "A": 1.9999,
+                "B": 2.5085,
+                "C": 0.7508,
+                "D": 0.35
+              }
+            },
+            "actual_distribution": {
+              "mean": {
+                "A": 5.3214,
+                "B": 7.4286,
+                "C": 6.0714,
+                "D": 1.0
+              },
+              "spread": {
+                "A": 2.7393,
+                "B": 2.499,
+                "C": 0.7525,
+                "D": 0.0
+              },
+              "mean_combined": 261.68,
+              "max_combined": 500,
+              "best_rubric_seq": [
+                "MACRO3",
+                "FRESH7"
+              ],
+              "n_units": 28
+            },
+            "band_hit": 99.7,
+            "reward": 0.997,
+            "z_score": 0.275,
+            "state_metrics": {
+              "kl_to_prior": 0.0004,
+              "entropy": 4.4047,
+              "entropy_prior": 4.4095,
+              "tv_to_prior": 0.0119,
+              "max_prob": 0.0302
+            },
+            "op_mass": {
+              "replace": 0.334,
+              "insert": 0.666
+            },
+            "class_mass": {
+              "EXPAND": 0.077,
+              "FACTOR": 0.058,
+              "COLLECT": 0.019,
+              "PAD": 0.019,
+              "BANK": 0.62,
+              "MACRO": 0.206
+            },
+            "matched_probe": {
+              "n_edits": 131,
+              "R_base": 1.0,
+              "E_R_prior": 0.723,
+              "E_R_net": 0.7225,
+              "E_delta_prior": -0.277,
+              "E_delta_net": -0.2775,
+              "P_improve_prior": 0.0,
+              "P_improve_net": 0.0,
+              "best_edit_R": 1.0
+            }
+          }
+        },
+        {
+          "round": 6,
+          "base_in": [
+            "FRESH8"
+          ],
+          "champ": [
+            "FRESH8"
+          ],
+          "predicted_shape": {
+            "mean": {
+              "A": 5.1663,
+              "B": 7.2833,
+              "C": 5.7995,
+              "D": 1.0
+            },
+            "spread": {
+              "A": 2.0389,
+              "B": 2.3124,
+              "C": 0.726,
+              "D": 0.35
+            }
+          },
+          "actual_distribution": {
+            "mean": {
+              "A": 5.75,
+              "B": 7.2857,
+              "C": 5.8571,
+              "D": 1.0
+            },
+            "spread": {
+              "A": 3.0193,
+              "B": 2.6303,
+              "C": 0.789,
+              "D": 0.0
+            },
+            "mean_combined": 270.11,
+            "max_combined": 486,
+            "best_rubric_seq": [
+              "FRESH8",
+              "MACRO10"
+            ],
+            "n_units": 28
+          },
+          "band_hit": 99.7,
+          "reward": 0.997,
+          "z_score": 0.2461,
+          "cross": {
+            "gate": false,
+            "gate_bounty": 6,
+            "fresh": 1,
+            "fresh_mean": 1,
+            "fresh_kills": 0,
+            "unseen": 1,
+            "unseen_mean": 1,
+            "unseen_kills": 0,
+            "shape": 51.14,
+            "grid21": [
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              0.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "props": {
+            "g1": {
+              "n": 20,
+              "mean_R": 0.6593,
+              "mean_delta": -0.2693,
+              "frac_improve": 0.05,
+              "frac_kill": 0
+            },
+            "g2": {
+              "n": 8,
+              "mean_R": 0.8304,
+              "mean_delta": -0.0446,
+              "frac_improve": 0.125,
+              "frac_kill": 0
+            }
+          },
+          "bank": [
+            "FRESH1",
+            "FRESH10",
+            "FRESH2",
+            "FRESH3",
+            "FRESH6",
+            "FRESH7",
+            "FRESH8",
+            "FRESH9"
+          ],
+          "banked": [],
+          "secs": 0.22,
+          "net": {
+            "train": {
+              "loss": -0.1515868387312944,
+              "n": 28,
+              "grad_norm": 0.1267984702855085
+            },
+            "shape_train": {
+              "shape_loss": 0.5656,
+              "shape_loss_start": 0.5942,
+              "n_groups": 5
+            },
+            "predicted_shape": {
+              "mean": {
+                "A": 5.1663,
+                "B": 7.2833,
+                "C": 5.7995,
+                "D": 1.0
+              },
+              "spread": {
+                "A": 2.0389,
+                "B": 2.3124,
+                "C": 0.726,
+                "D": 0.35
+              }
+            },
+            "actual_distribution": {
+              "mean": {
+                "A": 5.75,
+                "B": 7.2857,
+                "C": 5.8571,
+                "D": 1.0
+              },
+              "spread": {
+                "A": 3.0193,
+                "B": 2.6303,
+                "C": 0.789,
+                "D": 0.0
+              },
+              "mean_combined": 270.11,
+              "max_combined": 486,
+              "best_rubric_seq": [
+                "FRESH8",
+                "MACRO10"
+              ],
+              "n_units": 28
+            },
+            "band_hit": 99.7,
+            "reward": 0.997,
+            "z_score": 0.2461,
+            "state_metrics": {
+              "kl_to_prior": 0.0006,
+              "entropy": 4.4952,
+              "entropy_prior": 4.5034,
+              "tv_to_prior": 0.0156,
+              "max_prob": 0.0269
+            },
+            "op_mass": {
+              "replace": 0.335,
+              "insert": 0.665
+            },
+            "class_mass": {
+              "EXPAND": 0.077,
+              "FACTOR": 0.057,
+              "COLLECT": 0.019,
+              "PAD": 0.019,
+              "BANK": 0.634,
+              "MACRO": 0.194
+            }
+          }
+        }
+      ],
+      "final": [
+        "FRESH8"
+      ],
+      "final_provenance": [
+        "net-m0-11:r6:e166"
+      ],
+      "bank": {
+        "FRESH1": {
+          "combo": [
+            "EXPAND_POW",
+            "EXPAND_POW",
+            "DISTRIBUTE",
+            "ADD_CANCEL"
+          ],
+          "punch": 4,
+          "fire_rate": 1,
+          "born": 1
+        },
+        "FRESH2": {
+          "combo": [
+            "EXPAND_POW",
+            "EXPAND_POW",
+            "DISTRIBUTE"
+          ],
+          "punch": 3,
+          "fire_rate": 1,
+          "born": 1
+        },
+        "FRESH3": {
+          "combo": [
+            "EXPAND_POW",
+            "EXPAND_POW",
+            "DISTRIBUTE",
+            "ADD_CANCEL",
+            "EXPAND_POW",
+            "EXPAND_POW"
+          ],
+          "punch": 6,
+          "fire_rate": 1,
+          "born": 2
+        },
+        "FRESH6": {
+          "combo": [
+            "EXPAND_POW",
+            "EXPAND_POW",
+            "DISTRIBUTE",
+            "ADD_CANCEL",
+            "EXPAND_POW",
+            "EXPAND_POW",
+            "EXPAND_POW"
+          ],
+          "punch": 7,
+          "fire_rate": 1,
+          "born": 4
+        },
+        "FRESH7": {
+          "combo": [
+            "EXPAND_POW",
+            "DISTRIBUTE",
+            "EXPAND_POW",
+            "EXPAND_POW"
+          ],
+          "punch": 4,
+          "fire_rate": 1,
+          "born": 4
+        },
+        "FRESH8": {
+          "combo": [
+            "DISTRIBUTE",
+            "FACTOR",
+            "EXPAND_POW",
+            "EXPAND_POW",
+            "DISTRIBUTE",
+            "EXPAND_POW",
+            "EXPAND_POW"
+          ],
+          "punch": 7,
+          "fire_rate": 1,
+          "born": 5
+        },
+        "FRESH9": {
+          "combo": [
+            "EXPAND_POW",
+            "DISTRIBUTE",
+            "EXPAND_POW",
+            "EXPAND_POW",
+            "EXPAND_POW",
+            "EXPAND_POW"
+          ],
+          "punch": 6,
+          "fire_rate": 1,
+          "born": 5
+        },
+        "FRESH10": {
+          "combo": [
+            "EXPAND_POW",
+            "EXPAND_POW",
+            "DISTRIBUTE",
+            "ADD_CANCEL",
+            "EXPAND_POW"
+          ],
+          "punch": 5,
+          "fire_rate": 1,
+          "born": 5
+        }
+      },
+      "token_table": {
+        "ADD_CANCEL": {
+          "class": "PAD",
+          "credit": 0.4839,
+          "prediction_accuracy": 0.4839,
+          "brightness": 0.9117,
+          "saturation": 0.0,
+          "confidence": 0.167,
+          "n_edits": 1,
+          "rubric_position": {
+            "axes": {
+              "A": 1.0,
+              "B": 1.0,
+              "C": 7.0,
+              "D": 1.0
+            },
+            "vector": [
+              1.0,
+              1.0,
+              7.0,
+              1.0
+            ],
+            "combined": 7.0
+          },
+          "hex": "#e8e8e8",
+          "gate_tally": -0.494,
+          "family_tally": -0.8301,
+          "variants": 1,
+          "kinds": {
+            "BREAKS": 1
+          }
+        },
+        "BRANCH_FOLD": {
+          "class": "BANK",
+          "credit": 0.2969,
+          "prediction_accuracy": 0.2969,
+          "brightness": 0.8364,
+          "saturation": 0.5278,
+          "confidence": 0.444,
+          "n_edits": 4,
+          "rubric_position": {
+            "axes": {
+              "A": 2.25,
+              "B": 4.25,
+              "C": 6.75,
+              "D": 1.0
+            },
+            "vector": [
+              2.25,
+              4.25,
+              6.75,
+              1.0
+            ],
+            "combined": 95.0
+          },
+          "hex": "#d5bc64",
+          "gate_tally": -0.244,
+          "family_tally": -0.4096,
+          "variants": 4,
+          "kinds": {
+            "NEUTRAL": 1,
+            "BREAKS": 3
+          }
+        },
+        "COLLECT": {
+          "class": "COLLECT",
+          "credit": 0.4915,
+          "prediction_accuracy": 0.4915,
+          "brightness": 0.914,
+          "saturation": 0.3929,
+          "confidence": 0.286,
+          "n_edits": 2,
+          "rubric_position": {
+            "axes": {
+              "A": 3.5,
+              "B": 4.5,
+              "C": 7.0,
+              "D": 1.0
+            },
+            "vector": [
+              3.5,
+              4.5,
+              7.0,
+              1.0
+            ],
+            "combined": 148.0
+          },
+          "hex": "#8fe98d",
+          "gate_tally": -0.0131,
+          "family_tally": -0.0778,
+          "variants": 30,
+          "kinds": {
+            "NEUTRAL": 1,
+            "BREAKS": 1
+          }
+        },
+        "COMBINE_POW": {
+          "class": "COLLECT",
+          "credit": 0.2973,
+          "prediction_accuracy": 0.2973,
+          "brightness": 0.8366,
+          "saturation": 0.5278,
+          "confidence": 0.444,
+          "n_edits": 4,
+          "rubric_position": {
+            "axes": {
+              "A": 2.75,
+              "B": 5.25,
+              "C": 6.75,
+              "D": 1.0
+            },
+            "vector": [
+              2.75,
+              5.25,
+              6.75,
+              1.0
+            ],
+            "combined": 139.25
+          },
+          "hex": "#66d564",
+          "gate_tally": -0.244,
+          "family_tally": -0.1596,
+          "variants": 4,
+          "kinds": {
+            "BREAKS": 3,
+            "NEUTRAL": 1
+          }
+        },
+        "DERIV_MERGE": {
+          "class": "BANK",
+          "credit": 0.4873,
+          "prediction_accuracy": 0.4873,
+          "brightness": 0.9128,
+          "saturation": 0.575,
+          "confidence": 0.5,
+          "n_edits": 5,
+          "rubric_position": {
+            "axes": {
+              "A": 2.4,
+              "B": 3.8,
+              "C": 6.8,
+              "D": 1.0
+            },
+            "vector": [
+              2.4,
+              3.8,
+              6.8,
+              1.0
+            ],
+            "combined": 108.6
+          },
+          "hex": "#e8cb62",
+          "gate_tally": -0.294,
+          "family_tally": -0.4301,
+          "variants": 5,
+          "kinds": {
+            "BREAKS": 4,
+            "NEUTRAL": 1
+          }
+        },
+        "DIFF_CUBES": {
+          "class": "FACTOR",
+          "credit": 0.1805,
+          "prediction_accuracy": 0.1805,
+          "brightness": 0.7711,
+          "saturation": 0.2917,
+          "confidence": 0.167,
+          "n_edits": 1,
+          "rubric_position": {
+            "axes": {
+              "A": 2.0,
+              "B": 3.0,
+              "C": 7.0,
+              "D": 1.0
+            },
+            "vector": [
+              2.0,
+              3.0,
+              7.0,
+              1.0
+            ],
+            "combined": 42.0
+          },
+          "hex": "#8ba9c4",
+          "gate_tally": -0.3512,
+          "family_tally": -0.5574,
+          "variants": 1,
+          "kinds": {
+            "MIXED": 1
+          }
+        },
+        "DIFF_SQUARES": {
+          "class": "FACTOR",
+          "credit": 0.2649,
+          "prediction_accuracy": 0.2649,
+          "brightness": 0.8198,
+          "saturation": 0.4688,
+          "confidence": 0.375,
+          "n_edits": 3,
+          "rubric_position": {
+            "axes": {
+              "A": 3.0,
+              "B": 4.667,
+              "C": 6.667,
+              "D": 1.0
+            },
+            "vector": [
+              3.0,
+              4.667,
+              6.667,
+              1.0
+            ],
+            "combined": 106.0
+          },
+          "hex": "#6fa2d1",
+          "gate_tally": -0.256,
+          "family_tally": -0.2468,
+          "variants": 3,
+          "kinds": {
+            "MIXED": 1,
+            "BREAKS": 1,
+            "NEUTRAL": 1
+          }
+        },
+        "DISTRIBUTE": {
+          "class": "EXPAND",
+          "credit": 0.2744,
+          "prediction_accuracy": 0.2744,
+          "brightness": 0.8249,
+          "saturation": 0.4688,
+          "confidence": 0.375,
+          "n_edits": 3,
+          "rubric_position": {
+            "axes": {
+              "A": 4.667,
+              "B": 7.333,
+              "C": 6.0,
+              "D": 1.0
+            },
+            "vector": [
+              4.667,
+              7.333,
+              6.0,
+              1.0
+            ],
+            "combined": 216.0
+          },
+          "hex": "#d2996f",
+          "gate_tally": 0.0192,
+          "family_tally": -0.0035,
+          "variants": 27,
+          "kinds": {
+            "NEUTRAL": 2,
+            "BREAKS": 1
+          }
+        },
+        "EXPAND_POW": {
+          "class": "EXPAND",
+          "credit": 0.2713,
+          "prediction_accuracy": 0.2713,
+          "brightness": 0.8232,
+          "saturation": 0.4688,
+          "confidence": 0.375,
+          "n_edits": 3,
+          "rubric_position": {
+            "axes": {
+              "A": 4.333,
+              "B": 5.667,
+              "C": 6.333,
+              "D": 1.0
+            },
+            "vector": [
+              4.333,
+              5.667,
+              6.333,
+              1.0
+            ],
+            "combined": 194.33
+          },
+          "hex": "#d1986f",
+          "gate_tally": 0.0298,
+          "family_tally": -0.0279,
+          "variants": 27,
+          "kinds": {
+            "MIXED": 1,
+            "BREAKS": 2
+          }
+        },
+        "EXPAND_PRODUCT": {
+          "class": "EXPAND",
+          "credit": 0.4839,
+          "prediction_accuracy": 0.4839,
+          "brightness": 0.9117,
+          "saturation": 0.2917,
+          "confidence": 0.167,
+          "n_edits": 1,
+          "rubric_position": {
+            "axes": {
+              "A": 1.0,
+              "B": 1.0,
+              "C": 7.0,
+              "D": 1.0
+            },
+            "vector": [
+              1.0,
+              1.0,
+              7.0,
+              1.0
+            ],
+            "combined": 7.0
+          },
+          "hex": "#e8c1a4",
+          "gate_tally": -0.494,
+          "family_tally": -0.8301,
+          "variants": 1,
+          "kinds": {
+            "BREAKS": 1
+          }
+        },
+        "EXPAND_SQUARE": {
+          "class": "EXPAND",
+          "credit": 0.4839,
+          "prediction_accuracy": 0.4839,
+          "brightness": 0.9117,
+          "saturation": 0.2917,
+          "confidence": 0.167,
+          "n_edits": 1,
+          "rubric_position": {
+            "axes": {
+              "A": 1.0,
+              "B": 1.0,
+              "C": 7.0,
+              "D": 1.0
+            },
+            "vector": [
+              1.0,
+              1.0,
+              7.0,
+              1.0
+            ],
+            "combined": 7.0
+          },
+          "hex": "#e8c1a4",
+          "gate_tally": -0.494,
+          "family_tally": -0.8301,
+          "variants": 1,
+          "kinds": {
+            "BREAKS": 1
+          }
+        },
+        "EXPAND_SQUARE_PROD": {
+          "class": "EXPAND",
+          "credit": 0.4866,
+          "prediction_accuracy": 0.4866,
+          "brightness": 0.9125,
+          "saturation": 0.2917,
+          "confidence": 0.167,
+          "n_edits": 1,
+          "rubric_position": {
+            "axes": {
+              "A": 6.0,
+              "B": 8.0,
+              "C": 5.0,
+              "D": 1.0
+            },
+            "vector": [
+              6.0,
+              8.0,
+              5.0,
+              1.0
+            ],
+            "combined": 240.0
+          },
+          "hex": "#e8c1a4",
+          "gate_tally": 0.0774,
+          "family_tally": 0.1245,
+          "variants": 1,
+          "kinds": {
+            "NEUTRAL": 1
+          }
+        },
+        "EXTRACT_CSE": {
+          "class": "BANK",
+          "credit": 0.5198,
+          "prediction_accuracy": 0.5198,
+          "brightness": 0.9222,
+          "saturation": 0.2917,
+          "confidence": 0.167,
+          "n_edits": 1,
+          "rubric_position": {
+            "axes": {
+              "A": 6.0,
+              "B": 8.0,
+              "C": 6.0,
+              "D": 1.0
+            },
+            "vector": [
+              6.0,
+              8.0,
+              6.0,
+              1.0
+            ],
+            "combined": 288.0
+          },
+          "hex": "#ebdca6",
+          "gate_tally": 0.0774,
+          "family_tally": 0.1699,
+          "variants": 1,
+          "kinds": {
+            "NEUTRAL": 1
+          }
+        },
+        "FACTOR": {
+          "class": "FACTOR",
+          "credit": 0.3678,
+          "prediction_accuracy": 0.3678,
+          "brightness": 0.8693,
+          "saturation": 0.3929,
+          "confidence": 0.286,
+          "n_edits": 2,
+          "rubric_position": {
+            "axes": {
+              "A": 3.0,
+              "B": 4.0,
+              "C": 7.5,
+              "D": 1.0
+            },
+            "vector": [
+              3.0,
+              4.0,
+              7.5,
+              1.0
+            ],
+            "combined": 126.5
+          },
+          "hex": "#86b3dd",
+          "gate_tally": -0.2798,
+          "family_tally": -0.3301,
+          "variants": 2,
+          "kinds": {
+            "BREAKS": 2
+          }
+        },
+        "FACTOR_QUADRATIC": {
+          "class": "FACTOR",
+          "credit": 0.4849,
+          "prediction_accuracy": 0.4849,
+          "brightness": 0.912,
+          "saturation": 0.2917,
+          "confidence": 0.167,
+          "n_edits": 1,
+          "rubric_position": {
+            "axes": {
+              "A": 1.0,
+              "B": 1.0,
+              "C": 7.0,
+              "D": 1.0
+            },
+            "vector": [
+              1.0,
+              1.0,
+              7.0,
+              1.0
+            ],
+            "combined": 7.0
+          },
+          "hex": "#a4c8e8",
+          "gate_tally": -0.494,
+          "family_tally": -0.8301,
+          "variants": 1,
+          "kinds": {
+            "BREAKS": 1
+          }
+        },
+        "FRESH1": {
+          "class": "BANK",
+          "credit": 0.5024,
+          "prediction_accuracy": 0.5024,
+          "brightness": 0.9173,
+          "saturation": 0.6964,
+          "confidence": 0.643,
+          "n_edits": 9,
+          "rubric_position": {
+            "axes": {
+              "A": 6.0,
+              "B": 8.0,
+              "C": 5.0,
+              "D": 1.0
+            },
+            "vector": [
+              6.0,
+              8.0,
+              5.0,
+              1.0
+            ],
+            "combined": 240.0
+          },
+          "hex": "#e9c647",
+          "gate_tally": 0.029,
+          "family_tally": 0.1648,
+          "variants": 62,
+          "kinds": {
+            "NEUTRAL": 4,
+            "FAMILY_ONLY": 1,
+            "BREAKS": 4
+          }
+        },
+        "FRESH10": {
+          "class": "BANK",
+          "credit": 0.5175,
+          "prediction_accuracy": 0.5175,
+          "brightness": 0.9216,
+          "saturation": 0.3929,
+          "confidence": 0.286,
+          "n_edits": 2,
+          "rubric_position": {
+            "axes": {
+              "A": 6.0,
+              "B": 8.0,
+              "C": 5.0,
+              "D": 1.0
+            },
+            "vector": [
+              6.0,
+              8.0,
+              5.0,
+              1.0
+            ],
+            "combined": 240.0
+          },
+          "hex": "#ebd68e",
+          "gate_tally": 0.0774,
+          "family_tally": 0.1699,
+          "variants": 3,
+          "kinds": {
+            "BREAKS": 1,
+            "NEUTRAL": 1
+          }
+        },
+        "FRESH2": {
+          "class": "BANK",
+          "credit": 0.5119,
+          "prediction_accuracy": 0.5119,
+          "brightness": 0.92,
+          "saturation": 0.8152,
+          "confidence": 0.783,
+          "n_edits": 18,
+          "rubric_position": {
+            "axes": {
+              "A": 6.167,
+              "B": 8.056,
+              "C": 5.722,
+              "D": 1.0
+            },
+            "vector": [
+              6.167,
+              8.056,
+              5.722,
+              1.0
+            ],
+            "combined": 283.83
+          },
+          "hex": "#eac02b",
+          "gate_tally": 0.1084,
+          "family_tally": 0.1679,
+          "variants": 23,
+          "kinds": {
+            "NEUTRAL": 13,
+            "GATE_ONLY": 1,
+            "FAMILY_ONLY": 1,
+            "BREAKS": 3
+          }
+        },
+        "FRESH3": {
+          "class": "BANK",
+          "credit": 0.498,
+          "prediction_accuracy": 0.498,
+          "brightness": 0.916,
+          "saturation": 0.7344,
+          "confidence": 0.688,
+          "n_edits": 11,
+          "rubric_position": {
+            "axes": {
+              "A": 6.455,
+              "B": 8.273,
+              "C": 5.091,
+              "D": 1.0
+            },
+            "vector": [
+              6.455,
+              8.273,
+              5.091,
+              1.0
+            ],
+            "combined": 276.82
+          },
+          "hex": "#e9c33e",
+          "gate_tally": 0.125,
+          "family_tally": 0.1669,
+          "variants": 15,
+          "kinds": {
+            "NEUTRAL": 8,
+            "FAMILY_ONLY": 2,
+            "BREAKS": 1
+          }
+        },
+        "FRESH4": {
+          "class": "BANK",
+          "credit": 0.5083,
+          "prediction_accuracy": 0.5083,
+          "brightness": 0.919,
+          "saturation": 0.7167,
+          "confidence": 0.667,
+          "n_edits": 10,
+          "rubric_position": {
+            "axes": {
+              "A": 6.2,
+              "B": 8.2,
+              "C": 5.5,
+              "D": 1.0
+            },
+            "vector": [
+              6.2,
+              8.2,
+              5.5,
+              1.0
+            ],
+            "combined": 283.2
+          },
+          "hex": "#eac542",
+          "gate_tally": 0.1284,
+          "family_tally": 0.1667,
+          "variants": 14,
+          "kinds": {
+            "FAMILY_ONLY": 2,
+            "NEUTRAL": 7,
+            "BREAKS": 1
+          }
+        },
+        "FRESH5": {
+          "class": "BANK",
+          "credit": 0.5105,
+          "prediction_accuracy": 0.5105,
+          "brightness": 0.9196,
+          "saturation": 0.6136,
+          "confidence": 0.545,
+          "n_edits": 6,
+          "rubric_position": {
+            "axes": {
+              "A": 6.333,
+              "B": 8.333,
+              "C": 5.167,
+              "D": 1.0
+            },
+            "vector": [
+              6.333,
+              8.333,
+              5.167,
+              1.0
+            ],
+            "combined": 280.0
+          },
+          "hex": "#eaca5a",
+          "gate_tally": 0.131,
+          "family_tally": 0.1699,
+          "variants": 8,
+          "kinds": {
+            "NEUTRAL": 5,
+            "BREAKS": 1
+          }
+        },
+        "FRESH6": {
+          "class": "BANK",
+          "credit": 0.5126,
+          "prediction_accuracy": 0.5126,
+          "brightness": 0.9202,
+          "saturation": 0.5278,
+          "confidence": 0.444,
+          "n_edits": 4,
+          "rubric_position": {
+            "axes": {
+              "A": 6.75,
+              "B": 8.25,
+              "C": 5.0,
+              "D": 1.0
+            },
+            "vector": [
+              6.75,
+              8.25,
+              5.0,
+              1.0
+            ],
+            "combined": 281.25
+          },
+          "hex": "#eacf6e",
+          "gate_tally": 0.1488,
+          "family_tally": 0.1699,
+          "variants": 4,
+          "kinds": {
+            "NEUTRAL": 3,
+            "BREAKS": 1
+          }
+        },
+        "FRESH7": {
+          "class": "BANK",
+          "credit": 0.5132,
+          "prediction_accuracy": 0.5132,
+          "brightness": 0.9204,
+          "saturation": 0.2917,
+          "confidence": 0.167,
+          "n_edits": 1,
+          "rubric_position": {
+            "axes": {
+              "A": 8.0,
+              "B": 10.0,
+              "C": 6.0,
+              "D": 1.0
+            },
+            "vector": [
+              8.0,
+              10.0,
+              6.0,
+              1.0
+            ],
+            "combined": 480.0
+          },
+          "hex": "#eadba6",
+          "gate_tally": 0.1794,
+          "family_tally": 0.1699,
+          "variants": 21,
+          "kinds": {
+            "GATE_ONLY": 1
+          }
+        },
+        "FRESH8": {
+          "class": "BANK",
+          "credit": 0.4882,
+          "prediction_accuracy": 0.4882,
+          "brightness": 0.913,
+          "saturation": 0.3929,
+          "confidence": 0.286,
+          "n_edits": 2,
+          "rubric_position": {
+            "axes": {
+              "A": 9.0,
+              "B": 9.0,
+              "C": 6.0,
+              "D": 1.0
+            },
+            "vector": [
+              9.0,
+              9.0,
+              6.0,
+              1.0
+            ],
+            "combined": 486.0
+          },
+          "hex": "#e8d48d",
+          "gate_tally": 0.0964,
+          "family_tally": 0.1699,
+          "variants": 15,
+          "kinds": {
+            "NEUTRAL": 1,
+            "GATE_ONLY": 1
+          }
+        },
+        "FRESH9": {
+          "class": "BANK",
+          "credit": 0.4862,
+          "prediction_accuracy": 0.4862,
+          "brightness": 0.9124,
+          "saturation": 0.2917,
+          "confidence": 0.167,
+          "n_edits": 1,
+          "rubric_position": {
+            "axes": {
+              "A": 9.0,
+              "B": 9.0,
+              "C": 5.0,
+              "D": 1.0
+            },
+            "vector": [
+              9.0,
+              9.0,
+              5.0,
+              1.0
+            ],
+            "combined": 405.0
+          },
+          "hex": "#e8d9a4",
+          "gate_tally": 0.3631,
+          "family_tally": 0.1699,
+          "variants": 1,
+          "kinds": {
+            "NEUTRAL": 1
+          }
+        },
+        "INLINE_LET": {
+          "class": "BANK",
+          "credit": 0.4858,
+          "prediction_accuracy": 0.4858,
+          "brightness": 0.9123,
+          "saturation": 0.2917,
+          "confidence": 0.167,
+          "n_edits": 1,
+          "rubric_position": {
+            "axes": {
+              "A": 1.0,
+              "B": 6.0,
+              "C": 7.0,
+              "D": 1.0
+            },
+            "vector": [
+              1.0,
+              6.0,
+              7.0,
+              1.0
+            ],
+            "combined": 42.0
+          },
+          "hex": "#e8d9a4",
+          "gate_tally": -0.494,
+          "family_tally": 0.1699,
+          "variants": 1,
+          "kinds": {
+            "BREAKS": 1
+          }
+        },
+        "MACRO10": {
+          "class": "MACRO",
+          "credit": 0.3242,
+          "prediction_accuracy": 0.3242,
+          "brightness": 0.8497,
+          "saturation": 0.575,
+          "confidence": 0.5,
+          "n_edits": 5,
+          "rubric_position": {
+            "axes": {
+              "A": 2.6,
+              "B": 3.6,
+              "C": 6.8,
+              "D": 1.0
+            },
+            "vector": [
+              2.6,
+              3.6,
+              6.8,
+              1.0
+            ],
+            "combined": 109.8
+          },
+          "hex": "#bf5cd8",
+          "gate_tally": -0.3716,
+          "family_tally": -0.3041,
+          "variants": 7,
+          "kinds": {
+            "MIXED": 1,
+            "BREAKS": 3,
+            "NEUTRAL": 1
+          }
+        },
+        "MACRO11": {
+          "class": "MACRO",
+          "credit": 0.2698,
+          "prediction_accuracy": 0.2698,
+          "brightness": 0.8225,
+          "saturation": 0.4688,
+          "confidence": 0.375,
+          "n_edits": 3,
+          "rubric_position": {
+            "axes": {
+              "A": 3.0,
+              "B": 7.0,
+              "C": 6.667,
+              "D": 1.333
+            },
+            "vector": [
+              3.0,
+              7.0,
+              6.667,
+              1.333
+            ],
+            "combined": 280.0
+          },
+          "hex": "#be6fd1",
+          "gate_tally": -0.1607,
+          "family_tally": 0.0639,
+          "variants": 3,
+          "kinds": {
+            "NEUTRAL": 1,
+            "BREAKS": 2
+          }
+        },
+        "MACRO12": {
+          "class": "MACRO",
+          "credit": 0.4969,
+          "prediction_accuracy": 0.4969,
+          "brightness": 0.9156,
+          "saturation": 0.575,
+          "confidence": 0.5,
+          "n_edits": 5,
+          "rubric_position": {
+            "axes": {
+              "A": 2.0,
+              "B": 4.4,
+              "C": 7.0,
+              "D": 1.0
+            },
+            "vector": [
+              2.0,
+              4.4,
+              7.0,
+              1.0
+            ],
+            "combined": 61.6
+          },
+          "hex": "#ce63e9",
+          "gate_tally": -0.3512,
+          "family_tally": -0.2392,
+          "variants": 5,
+          "kinds": {
+            "MIXED": 4,
+            "BREAKS": 1
+          }
+        },
+        "MACRO13": {
+          "class": "MACRO",
+          "credit": 0.3535,
+          "prediction_accuracy": 0.3535,
+          "brightness": 0.8631,
+          "saturation": 0.6458,
+          "confidence": 0.583,
+          "n_edits": 7,
+          "rubric_position": {
+            "axes": {
+              "A": 4.571,
+              "B": 7.143,
+              "C": 5.571,
+              "D": 1.0
+            },
+            "vector": [
+              4.571,
+              7.143,
+              5.571,
+              1.0
+            ],
+            "combined": 181.43
+          },
+          "hex": "#bf4ddc",
+          "gate_tally": -0.0859,
+          "family_tally": 0.118,
+          "variants": 7,
+          "kinds": {
+            "BREAKS": 2,
+            "NEUTRAL": 5
+          }
+        },
+        "MACRO14": {
+          "class": "MACRO",
+          "credit": 0.227,
+          "prediction_accuracy": 0.227,
+          "brightness": 0.7988,
+          "saturation": 0.3929,
+          "confidence": 0.286,
+          "n_edits": 2,
+          "rubric_position": {
+            "axes": {
+              "A": 7.5,
+              "B": 9.5,
+              "C": 6.0,
+              "D": 1.0
+            },
+            "vector": [
+              7.5,
+              9.5,
+              6.0,
+              1.0
+            ],
+            "combined": 429.0
+          },
+          "hex": "#bb7bcb",
+          "gate_tally": 0.506,
+          "family_tally": 0.0108,
+          "variants": 2,
+          "kinds": {
+            "NEUTRAL": 2
+          }
+        },
+        "MACRO2": {
+          "class": "MACRO",
+          "credit": 0.3045,
+          "prediction_accuracy": 0.3045,
+          "brightness": 0.8402,
+          "saturation": 0.6136,
+          "confidence": 0.545,
+          "n_edits": 6,
+          "rubric_position": {
+            "axes": {
+              "A": 7.167,
+              "B": 9.333,
+              "C": 6.0,
+              "D": 1.0
+            },
+            "vector": [
+              7.167,
+              9.333,
+              6.0,
+              1.0
+            ],
+            "combined": 406.0
+          },
+          "hex": "#bb52d6",
+          "gate_tally": 0.3452,
+          "family_tally": 0.1245,
+          "variants": 8,
+          "kinds": {
+            "MIXED": 1,
+            "FAMILY_ONLY": 2,
+            "GATE_ONLY": 2,
+            "BREAKS": 1
+          }
+        },
+        "MACRO3": {
+          "class": "MACRO",
+          "credit": 0.3021,
+          "prediction_accuracy": 0.3021,
+          "brightness": 0.839,
+          "saturation": 0.575,
+          "confidence": 0.5,
+          "n_edits": 5,
+          "rubric_position": {
+            "axes": {
+              "A": 6.8,
+              "B": 8.4,
+              "C": 5.2,
+              "D": 1.0
+            },
+            "vector": [
+              6.8,
+              8.4,
+              5.2,
+              1.0
+            ],
+            "combined": 301.6
+          },
+          "hex": "#bd5ad5",
+          "gate_tally": 0.1488,
+          "family_tally": 0.1699,
+          "variants": 6,
+          "kinds": {
+            "MIXED": 1,
+            "NEUTRAL": 3,
+            "FAMILY_ONLY": 1
+          }
+        },
+        "MACRO4": {
+          "class": "MACRO",
+          "credit": 0.2642,
+          "prediction_accuracy": 0.2642,
+          "brightness": 0.8195,
+          "saturation": 0.4688,
+          "confidence": 0.375,
+          "n_edits": 3,
+          "rubric_position": {
+            "axes": {
+              "A": 4.667,
+              "B": 8.0,
+              "C": 5.667,
+              "D": 1.0
+            },
+            "vector": [
+              4.667,
+              8.0,
+              5.667,
+              1.0
+            ],
+            "combined": 210.67
+          },
+          "hex": "#bd6fd0",
+          "gate_tally": 0.0298,
+          "family_tally": 0.1699,
+          "variants": 3,
+          "kinds": {
+            "NEUTRAL": 2,
+            "GATE_ONLY": 1
+          }
+        },
+        "MACRO5": {
+          "class": "MACRO",
+          "credit": 0.5059,
+          "prediction_accuracy": 0.5059,
+          "brightness": 0.9183,
+          "saturation": 0.5278,
+          "confidence": 0.444,
+          "n_edits": 4,
+          "rubric_position": {
+            "axes": {
+              "A": 7.25,
+              "B": 8.25,
+              "C": 6.0,
+              "D": 1.0
+            },
+            "vector": [
+              7.25,
+              8.25,
+              6.0,
+              1.0
+            ],
+            "combined": 369.0
+          },
+          "hex": "#d16eea",
+          "gate_tally": 0.2917,
+          "family_tally": 0.0165,
+          "variants": 4,
+          "kinds": {
+            "MIXED": 1,
+            "UNIVERSAL": 1,
+            "NEUTRAL": 1,
+            "GATE_ONLY": 1
+          }
+        },
+        "MACRO6": {
+          "class": "MACRO",
+          "credit": 0.1834,
+          "prediction_accuracy": 0.1834,
+          "brightness": 0.7729,
+          "saturation": 0.2917,
+          "confidence": 0.167,
+          "n_edits": 1,
+          "rubric_position": {
+            "axes": {
+              "A": 6.0,
+              "B": 7.0,
+              "C": 8.0,
+              "D": 2.0
+            },
+            "vector": [
+              6.0,
+              7.0,
+              8.0,
+              2.0
+            ],
+            "combined": 672.0
+          },
+          "hex": "#b98bc5",
+          "gate_tally": 0.2202,
+          "family_tally": -0.1028,
+          "variants": 1,
+          "kinds": {
+            "MIXED": 1
+          }
+        },
+        "MACRO7": {
+          "class": "MACRO",
+          "credit": 0.3057,
+          "prediction_accuracy": 0.3057,
+          "brightness": 0.8408,
+          "saturation": 0.5278,
+          "confidence": 0.444,
+          "n_edits": 4,
+          "rubric_position": {
+            "axes": {
+              "A": 2.0,
+              "B": 5.75,
+              "C": 7.0,
+              "D": 1.0
+            },
+            "vector": [
+              2.0,
+              5.75,
+              7.0,
+              1.0
+            ],
+            "combined": 80.5
+          },
+          "hex": "#bf65d6",
+          "gate_tally": -0.3036,
+          "family_tally": 0.1282,
+          "variants": 6,
+          "kinds": {
+            "MIXED": 1,
+            "BREAKS": 3
+          }
+        },
+        "MACRO8": {
+          "class": "MACRO",
+          "credit": 0.2643,
+          "prediction_accuracy": 0.2643,
+          "brightness": 0.8195,
+          "saturation": 0.5278,
+          "confidence": 0.444,
+          "n_edits": 4,
+          "rubric_position": {
+            "axes": {
+              "A": 4.25,
+              "B": 6.75,
+              "C": 6.25,
+              "D": 1.0
+            },
+            "vector": [
+              4.25,
+              6.75,
+              6.25,
+              1.0
+            ],
+            "combined": 196.5
+          },
+          "hex": "#ba62d0",
+          "gate_tally": 0.0298,
+          "family_tally": 0.0335,
+          "variants": 6,
+          "kinds": {
+            "FAMILY_ONLY": 1,
+            "MIXED": 1,
+            "NEUTRAL": 1,
+            "BREAKS": 1
+          }
+        },
+        "MACRO9": {
+          "class": "MACRO",
+          "credit": 0.5073,
+          "prediction_accuracy": 0.5073,
+          "brightness": 0.9187,
+          "saturation": 0.5278,
+          "confidence": 0.444,
+          "n_edits": 4,
+          "rubric_position": {
+            "axes": {
+              "A": 5.25,
+              "B": 6.5,
+              "C": 6.25,
+              "D": 1.0
+            },
+            "vector": [
+              5.25,
+              6.5,
+              6.25,
+              1.0
+            ],
+            "combined": 237.5
+          },
+          "hex": "#d16eea",
+          "gate_tally": 0.006,
+          "family_tally": -0.0687,
+          "variants": 4,
+          "kinds": {
+            "MIXED": 2,
+            "NEUTRAL": 2
+          }
+        },
+        "OP:DELETE": {
+          "class": "PAD",
+          "credit": 0.2698,
+          "prediction_accuracy": 0.2698,
+          "brightness": 0.8225,
+          "saturation": 0.0,
+          "confidence": 0.545,
+          "n_edits": 6,
+          "rubric_position": {
+            "axes": {
+              "A": 4.167,
+              "B": 6.0,
+              "C": 6.0,
+              "D": 1.0
+            },
+            "vector": [
+              4.167,
+              6.0,
+              6.0,
+              1.0
+            ],
+            "combined": 168.0
+          },
+          "hex": "#d1d1d1",
+          "gate_tally": 0.0,
+          "family_tally": 0.0,
+          "variants": 0,
+          "kinds": {
+            "BREAKS": 4,
+            "MIXED": 1,
+            "NEUTRAL": 1
+          }
+        },
+        "OP:SWAP": {
+          "class": "PAD",
+          "credit": 0.2317,
+          "prediction_accuracy": 0.2317,
+          "brightness": 0.8015,
+          "saturation": 0.0,
+          "confidence": 0.375,
+          "n_edits": 3,
+          "rubric_position": {
+            "axes": {
+              "A": 5.333,
+              "B": 7.667,
+              "C": 6.667,
+              "D": 1.0
+            },
+            "vector": [
+              5.333,
+              7.667,
+              6.667,
+              1.0
+            ],
+            "combined": 269.33
+          },
+          "hex": "#cccccc",
+          "gate_tally": 0.0,
+          "family_tally": 0.0,
+          "variants": 0,
+          "kinds": {
+            "BREAKS": 1,
+            "NEUTRAL": 2
+          }
+        },
+        "POW_POW": {
+          "class": "EXPAND",
+          "credit": 0.4885,
+          "prediction_accuracy": 0.4885,
+          "brightness": 0.9131,
+          "saturation": 0.2917,
+          "confidence": 0.167,
+          "n_edits": 1,
+          "rubric_position": {
+            "axes": {
+              "A": 2.0,
+              "B": 6.0,
+              "C": 7.0,
+              "D": 1.0
+            },
+            "vector": [
+              2.0,
+              6.0,
+              7.0,
+              1.0
+            ],
+            "combined": 84.0
+          },
+          "hex": "#e8c1a4",
+          "gate_tally": -0.3512,
+          "family_tally": 0.1699,
+          "variants": 1,
+          "kinds": {
+            "BREAKS": 1
+          }
+        },
+        "POW_PRODUCT": {
+          "class": "EXPAND",
+          "credit": 0.2991,
+          "prediction_accuracy": 0.2991,
+          "brightness": 0.8375,
+          "saturation": 0.5278,
+          "confidence": 0.444,
+          "n_edits": 4,
+          "rubric_position": {
+            "axes": {
+              "A": 4.5,
+              "B": 6.75,
+              "C": 6.25,
+              "D": 1.0
+            },
+            "vector": [
+              4.5,
+              6.75,
+              6.25,
+              1.0
+            ],
+            "combined": 211.5
+          },
+          "hex": "#d59464",
+          "gate_tally": -0.0298,
+          "family_tally": -0.0176,
+          "variants": 4,
+          "kinds": {
+            "MIXED": 1,
+            "NEUTRAL": 2,
+            "BREAKS": 1
+          }
+        },
+        "SPLIT_COEFF": {
+          "class": "PAD",
+          "credit": 0.4835,
+          "prediction_accuracy": 0.4835,
+          "brightness": 0.9116,
+          "saturation": 0.0,
+          "confidence": 0.167,
+          "n_edits": 1,
+          "rubric_position": {
+            "axes": {
+              "A": 6.0,
+              "B": 8.0,
+              "C": 5.0,
+              "D": 1.0
+            },
+            "vector": [
+              6.0,
+              8.0,
+              5.0,
+              1.0
+            ],
+            "combined": 240.0
+          },
+          "hex": "#e8e8e8",
+          "gate_tally": 0.0774,
+          "family_tally": 0.1699,
+          "variants": 1,
+          "kinds": {
+            "NEUTRAL": 1
+          }
+        },
+        "SUM_CUBES": {
+          "class": "FACTOR",
+          "credit": 0.5167,
+          "prediction_accuracy": 0.5167,
+          "brightness": 0.9213,
+          "saturation": 0.3929,
+          "confidence": 0.286,
+          "n_edits": 2,
+          "rubric_position": {
+            "axes": {
+              "A": 6.0,
+              "B": 8.0,
+              "C": 5.5,
+              "D": 1.0
+            },
+            "vector": [
+              6.0,
+              8.0,
+              5.5,
+              1.0
+            ],
+            "combined": 264.0
+          },
+          "hex": "#8ebeea",
+          "gate_tally": 0.0774,
+          "family_tally": 0.1699,
+          "variants": 2,
+          "kinds": {
+            "NEUTRAL": 2
+          }
+        }
+      }
+    },
+    {
+      "arm": "net",
+      "line": "l0",
+      "seed": 11,
+      "rounds": [
+        {
+          "round": 1,
+          "base_in": [
+            "SUM_CUBES",
+            "EXPAND_POW",
+            "DISTRIBUTE"
+          ],
+          "champ": [
+            "FRESH1"
+          ],
+          "predicted_shape": {
+            "mean": {
+              "A": 5.5,
+              "B": 5.5,
+              "C": 5.5,
+              "D": 5.5
+            },
+            "spread": {
+              "A": 1.15,
+              "B": 1.15,
+              "C": 1.15,
+              "D": 1.15
+            }
+          },
+          "actual_distribution": {
+            "mean": {
+              "A": 3.75,
+              "B": 6.7143,
+              "C": 7.1786,
+              "D": 1.0
+            },
+            "spread": {
+              "A": 1.6824,
+              "B": 1.0973,
+              "C": 0.6008,
+              "D": 0.0
+            },
+            "mean_combined": 186.21,
+            "max_combined": 490,
+            "best_rubric_seq": [
+              "MACRO2",
+              "SUM_CUBES",
+              "EXPAND_POW",
+              "DISTRIBUTE"
+            ],
+            "n_units": 28
+          },
+          "band_hit": 68,
+          "reward": 0.68,
+          "z_score": 2.3025,
+          "cross": {
+            "gate": false,
+            "gate_bounty": 3,
+            "fresh": 1,
+            "fresh_mean": 1,
+            "fresh_kills": 0,
+            "unseen": 1,
+            "unseen_mean": 1,
+            "unseen_kills": 0,
+            "shape": 59.71,
+            "grid21": [
+              1.0,
+              0.0,
+              1.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "props": {
+            "g1": {
+              "n": 20,
+              "mean_R": 0.6404,
+              "mean_delta": -0.0398,
+              "frac_improve": 0.4,
+              "frac_kill": 0
+            },
+            "g2": {
+              "n": 8,
+              "mean_R": 0.6536,
+              "mean_delta": -0.0071,
+              "frac_improve": 0,
+              "frac_kill": 0
+            }
+          },
+          "bank": [
+            "FRESH1",
+            "FRESH2",
+            "FRESH3"
+          ],
+          "banked": [
+            "FRESH1",
+            "FRESH2",
+            "FRESH3"
+          ],
+          "secs": 0.17,
+          "net": {
+            "train": {
+              "loss": -0.006447048833420602,
+              "n": 28,
+              "grad_norm": 0.00998780474190952
+            },
+            "shape_train": {
+              "shape_loss": 3.1873,
+              "shape_loss_start": 3.7723,
+              "n_groups": 5
+            },
+            "predicted_shape": {
+              "mean": {
+                "A": 5.5,
+                "B": 5.5,
+                "C": 5.5,
+                "D": 5.5
+              },
+              "spread": {
+                "A": 1.15,
+                "B": 1.15,
+                "C": 1.15,
+                "D": 1.15
+              }
+            },
+            "actual_distribution": {
+              "mean": {
+                "A": 3.75,
+                "B": 6.7143,
+                "C": 7.1786,
+                "D": 1.0
+              },
+              "spread": {
+                "A": 1.6824,
+                "B": 1.0973,
+                "C": 0.6008,
+                "D": 0.0
+              },
+              "mean_combined": 186.21,
+              "max_combined": 490,
+              "best_rubric_seq": [
+                "MACRO2",
+                "SUM_CUBES",
+                "EXPAND_POW",
+                "DISTRIBUTE"
+              ],
+              "n_units": 28
+            },
+            "band_hit": 68,
+            "reward": 0.68,
+            "z_score": 2.3025,
+            "state_metrics": {
+              "kl_to_prior": 0.0001,
+              "entropy": 4.77,
+              "entropy_prior": 4.7714,
+              "tv_to_prior": 0.0066,
+              "max_prob": 0.0397
+            },
+            "op_mass": {
+              "replace": 0.114,
+              "insert": 0.691,
+              "delete": 0.118,
+              "swap": 0.078
+            },
+            "class_mass": {
+              "EXPAND": 0.049,
+              "FACTOR": 0.037,
+              "COLLECT": 0.013,
+              "PAD": 0.013,
+              "BANK": 0.038,
+              "MACRO": 0.656
+            }
+          }
+        },
+        {
+          "round": 2,
+          "base_in": [
+            "FRESH1"
+          ],
+          "champ": [
+            "FRESH1"
+          ],
+          "predicted_shape": {
+            "mean": {
+              "A": 3.4267,
+              "B": 7.0407,
+              "C": 7.5057,
+              "D": 1.0
+            },
+            "spread": {
+              "A": 1.8059,
+              "B": 1.0093,
+              "C": 0.5508,
+              "D": 0.35
+            }
+          },
+          "actual_distribution": {
+            "mean": {
+              "A": 3.9286,
+              "B": 5.8929,
+              "C": 6.5357,
+              "D": 1.0
+            },
+            "spread": {
+              "A": 2.1535,
+              "B": 2.3806,
+              "C": 0.5658,
+              "D": 0.0
+            },
+            "mean_combined": 171.46,
+            "max_combined": 600,
+            "best_rubric_seq": [
+              "MACRO3",
+              "FRESH1"
+            ],
+            "n_units": 28
+          },
+          "band_hit": 95,
+          "reward": 0.95,
+          "z_score": 1.0821,
+          "cross": {
+            "gate": false,
+            "gate_bounty": 3,
+            "fresh": 1,
+            "fresh_mean": 1,
+            "fresh_kills": 0,
+            "unseen": 1,
+            "unseen_mean": 1,
+            "unseen_kills": 0,
+            "shape": 59.71,
+            "grid21": [
+              1.0,
+              0.0,
+              1.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "props": {
+            "g1": {
+              "n": 20,
+              "mean_R": 0.5107,
+              "mean_delta": -0.2036,
+              "frac_improve": 0.05,
+              "frac_kill": 0
+            },
+            "g2": {
+              "n": 8,
+              "mean_R": 0.7143,
+              "mean_delta": 0.0357,
+              "frac_improve": 0.25,
+              "frac_kill": 0
+            }
+          },
+          "bank": [
+            "FRESH1",
+            "FRESH2",
+            "FRESH3"
+          ],
+          "banked": [],
+          "secs": 0.77,
+          "net": {
+            "train": {
+              "loss": 3.307765844860686,
+              "n": 28,
+              "grad_norm": 0.684877615204333
+            },
+            "shape_train": {
+              "shape_loss": 0.8328,
+              "shape_loss_start": 0.8162,
+              "n_groups": 5
+            },
+            "predicted_shape": {
+              "mean": {
+                "A": 3.4267,
+                "B": 7.0407,
+                "C": 7.5057,
+                "D": 1.0
+              },
+              "spread": {
+                "A": 1.8059,
+                "B": 1.0093,
+                "C": 0.5508,
+                "D": 0.35
+              }
+            },
+            "actual_distribution": {
+              "mean": {
+                "A": 3.9286,
+                "B": 5.8929,
+                "C": 6.5357,
+                "D": 1.0
+              },
+              "spread": {
+                "A": 2.1535,
+                "B": 2.3806,
+                "C": 0.5658,
+                "D": 0.0
+              },
+              "mean_combined": 171.46,
+              "max_combined": 600,
+              "best_rubric_seq": [
+                "MACRO3",
+                "FRESH1"
+              ],
+              "n_units": 28
+            },
+            "band_hit": 95,
+            "reward": 0.95,
+            "z_score": 1.0821,
+            "state_metrics": {
+              "kl_to_prior": 0.0003,
+              "entropy": 3.9854,
+              "entropy_prior": 3.9899,
+              "tv_to_prior": 0.0122,
+              "max_prob": 0.0688
+            },
+            "op_mass": {
+              "replace": 0.304,
+              "insert": 0.696
+            },
+            "class_mass": {
+              "EXPAND": 0.081,
+              "FACTOR": 0.06,
+              "COLLECT": 0.02,
+              "PAD": 0.02,
+              "BANK": 0.585,
+              "MACRO": 0.234
+            }
+          }
+        },
+        {
+          "round": 3,
+          "base_in": [
+            "FRESH1"
+          ],
+          "champ": [
+            "FRESH1"
+          ],
+          "predicted_shape": {
+            "mean": {
+              "A": 3.425,
+              "B": 6.5831,
+              "C": 7.2034,
+              "D": 1.0
+            },
+            "spread": {
+              "A": 2.1294,
+              "B": 1.6949,
+              "C": 0.5102,
+              "D": 0.35
+            }
+          },
+          "actual_distribution": {
+            "mean": {
+              "A": 4.4444,
+              "B": 6.4074,
+              "C": 6.4444,
+              "D": 1.0
+            },
+            "spread": {
+              "A": 1.4229,
+              "B": 1.8511,
+              "C": 0.6285,
+              "D": 0.0
+            },
+            "mean_combined": 192.78,
+            "max_combined": 378,
+            "best_rubric_seq": [
+              "MACRO5",
+              "FRESH1"
+            ],
+            "n_units": 27
+          },
+          "band_hit": 99.7,
+          "reward": 0.997,
+          "z_score": 0.8083,
+          "cross": {
+            "gate": false,
+            "gate_bounty": 3,
+            "fresh": 1,
+            "fresh_mean": 1,
+            "fresh_kills": 0,
+            "unseen": 1,
+            "unseen_mean": 1,
+            "unseen_kills": 0,
+            "shape": 59.71,
+            "grid21": [
+              1.0,
+              0.0,
+              1.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "props": {
+            "g1": {
+              "n": 19,
+              "mean_R": 0.6466,
+              "mean_delta": -0.0677,
+              "frac_improve": 0.053,
+              "frac_kill": 0
+            },
+            "g2": {
+              "n": 8,
+              "mean_R": 0.625,
+              "mean_delta": -0.0714,
+              "frac_improve": 0.25,
+              "frac_kill": 0
+            }
+          },
+          "bank": [
+            "FRESH1",
+            "FRESH2",
+            "FRESH3",
+            "FRESH4",
+            "FRESH5"
+          ],
+          "banked": [
+            "FRESH4",
+            "FRESH5"
+          ],
+          "secs": 0.31,
+          "net": {
+            "train": {
+              "loss": 0.04694075418956879,
+              "n": 27,
+              "grad_norm": 0.06907051013237563
+            },
+            "shape_train": {
+              "shape_loss": 0.4468,
+              "shape_loss_start": 0.4945,
+              "n_groups": 5
+            },
+            "predicted_shape": {
+              "mean": {
+                "A": 3.425,
+                "B": 6.5831,
+                "C": 7.2034,
+                "D": 1.0
+              },
+              "spread": {
+                "A": 2.1294,
+                "B": 1.6949,
+                "C": 0.5102,
+                "D": 0.35
+              }
+            },
+            "actual_distribution": {
+              "mean": {
+                "A": 4.4444,
+                "B": 6.4074,
+                "C": 6.4444,
+                "D": 1.0
+              },
+              "spread": {
+                "A": 1.4229,
+                "B": 1.8511,
+                "C": 0.6285,
+                "D": 0.0
+              },
+              "mean_combined": 192.78,
+              "max_combined": 378,
+              "best_rubric_seq": [
+                "MACRO5",
+                "FRESH1"
+              ],
+              "n_units": 27
+            },
+            "band_hit": 99.7,
+            "reward": 0.997,
+            "z_score": 0.8083,
+            "state_metrics": {
+              "kl_to_prior": 0.0007,
+              "entropy": 3.9857,
+              "entropy_prior": 3.9899,
+              "tv_to_prior": 0.017,
+              "max_prob": 0.0696
+            },
+            "op_mass": {
+              "replace": 0.3,
+              "insert": 0.7
+            },
+            "class_mass": {
+              "EXPAND": 0.08,
+              "FACTOR": 0.06,
+              "COLLECT": 0.02,
+              "PAD": 0.02,
+              "BANK": 0.585,
+              "MACRO": 0.235
+            }
+          }
+        },
+        {
+          "round": 4,
+          "base_in": [
+            "FRESH1"
+          ],
+          "champ": [
+            "FRESH1"
+          ],
+          "predicted_shape": {
+            "mean": {
+              "A": 3.7598,
+              "B": 6.4741,
+              "C": 6.9036,
+              "D": 1.0
+            },
+            "spread": {
+              "A": 1.8108,
+              "B": 1.794,
+              "C": 0.5154,
+              "D": 0.35
+            }
+          },
+          "actual_distribution": {
+            "mean": {
+              "A": 3.8519,
+              "B": 5.9259,
+              "C": 6.5926,
+              "D": 1.0
+            },
+            "spread": {
+              "A": 1.7364,
+              "B": 2.2759,
+              "C": 0.6809,
+              "D": 0.0
+            },
+            "mean_combined": 163.19,
+            "max_combined": 288,
+            "best_rubric_seq": [
+              "MACRO2"
+            ],
+            "n_units": 27
+          },
+          "band_hit": 99.7,
+          "reward": 0.997,
+          "z_score": 0.3902,
+          "cross": {
+            "gate": false,
+            "gate_bounty": 3,
+            "fresh": 1,
+            "fresh_mean": 1,
+            "fresh_kills": 0,
+            "unseen": 1,
+            "unseen_mean": 1,
+            "unseen_kills": 0,
+            "shape": 59.71,
+            "grid21": [
+              1.0,
+              0.0,
+              1.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "props": {
+            "g1": {
+              "n": 19,
+              "mean_R": 0.5501,
+              "mean_delta": -0.1642,
+              "frac_improve": 0,
+              "frac_kill": 0
+            },
+            "g2": {
+              "n": 8,
+              "mean_R": 0.6205,
+              "mean_delta": -0.0938,
+              "frac_improve": 0.125,
+              "frac_kill": 0
+            }
+          },
+          "bank": [
+            "FRESH1",
+            "FRESH2",
+            "FRESH3",
+            "FRESH4",
+            "FRESH5"
+          ],
+          "banked": [],
+          "secs": 0.22,
+          "net": {
+            "train": {
+              "loss": -0.40053236984784496,
+              "n": 27,
+              "grad_norm": 0.24516634063697954
+            },
+            "shape_train": {
+              "shape_loss": 0.2947,
+              "shape_loss_start": 0.326,
+              "n_groups": 5
+            },
+            "predicted_shape": {
+              "mean": {
+                "A": 3.7598,
+                "B": 6.4741,
+                "C": 6.9036,
+                "D": 1.0
+              },
+              "spread": {
+                "A": 1.8108,
+                "B": 1.794,
+                "C": 0.5154,
+                "D": 0.35
+              }
+            },
+            "actual_distribution": {
+              "mean": {
+                "A": 3.8519,
+                "B": 5.9259,
+                "C": 6.5926,
+                "D": 1.0
+              },
+              "spread": {
+                "A": 1.7364,
+                "B": 2.2759,
+                "C": 0.6809,
+                "D": 0.0
+              },
+              "mean_combined": 163.19,
+              "max_combined": 288,
+              "best_rubric_seq": [
+                "MACRO2"
+              ],
+              "n_units": 27
+            },
+            "band_hit": 99.7,
+            "reward": 0.997,
+            "z_score": 0.3902,
+            "state_metrics": {
+              "kl_to_prior": 0.0012,
+              "entropy": 4.2277,
+              "entropy_prior": 4.2376,
+              "tv_to_prior": 0.0222,
+              "max_prob": 0.0429
+            },
+            "op_mass": {
+              "replace": 0.312,
+              "insert": 0.688
+            },
+            "class_mass": {
+              "EXPAND": 0.078,
+              "FACTOR": 0.058,
+              "COLLECT": 0.019,
+              "PAD": 0.019,
+              "BANK": 0.609,
+              "MACRO": 0.217
+            }
+          }
+        },
+        {
+          "round": 5,
+          "base_in": [
+            "FRESH1"
+          ],
+          "champ": [
+            "FRESH1"
+          ],
+          "predicted_shape": {
+            "mean": {
+              "A": 3.842,
+              "B": 6.2052,
+              "C": 6.7068,
+              "D": 1.0
+            },
+            "spread": {
+              "A": 1.6623,
+              "B": 1.9738,
+              "C": 0.5393,
+              "D": 0.35
+            }
+          },
+          "actual_distribution": {
+            "mean": {
+              "A": 4.6667,
+              "B": 6.8889,
+              "C": 6.2593,
+              "D": 1.0
+            },
+            "spread": {
+              "A": 2.0548,
+              "B": 2.0245,
+              "C": 0.7499,
+              "D": 0.0
+            },
+            "mean_combined": 209.3,
+            "max_combined": 500,
+            "best_rubric_seq": [
+              "MACRO3"
+            ],
+            "n_units": 27
+          },
+          "band_hit": 99.7,
+          "reward": 0.997,
+          "z_score": 0.5491,
+          "cross": {
+            "gate": false,
+            "gate_bounty": 3,
+            "fresh": 1,
+            "fresh_mean": 1,
+            "fresh_kills": 0,
+            "unseen": 1,
+            "unseen_mean": 1,
+            "unseen_kills": 0,
+            "shape": 59.71,
+            "grid21": [
+              1.0,
+              0.0,
+              1.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "props": {
+            "g1": {
+              "n": 19,
+              "mean_R": 0.6442,
+              "mean_delta": -0.0701,
+              "frac_improve": 0.105,
+              "frac_kill": 0
+            },
+            "g2": {
+              "n": 8,
+              "mean_R": 0.7589,
+              "mean_delta": -0.0268,
+              "frac_improve": 0.125,
+              "frac_kill": 0
+            }
+          },
+          "bank": [
+            "FRESH1",
+            "FRESH2",
+            "FRESH3",
+            "FRESH4",
+            "FRESH5",
+            "FRESH6"
+          ],
+          "banked": [
+            "FRESH6"
+          ],
+          "secs": 0.36,
+          "net": {
+            "train": {
+              "loss": -0.7590666423563462,
+              "n": 27,
+              "grad_norm": 0.4394520216625876
+            },
+            "shape_train": {
+              "shape_loss": 0.3635,
+              "shape_loss_start": 0.393,
+              "n_groups": 5
+            },
+            "predicted_shape": {
+              "mean": {
+                "A": 3.842,
+                "B": 6.2052,
+                "C": 6.7068,
+                "D": 1.0
+              },
+              "spread": {
+                "A": 1.6623,
+                "B": 1.9738,
+                "C": 0.5393,
+                "D": 0.35
+              }
+            },
+            "actual_distribution": {
+              "mean": {
+                "A": 4.6667,
+                "B": 6.8889,
+                "C": 6.2593,
+                "D": 1.0
+              },
+              "spread": {
+                "A": 2.0548,
+                "B": 2.0245,
+                "C": 0.7499,
+                "D": 0.0
+              },
+              "mean_combined": 209.3,
+              "max_combined": 500,
+              "best_rubric_seq": [
+                "MACRO3"
+              ],
+              "n_units": 27
+            },
+            "band_hit": 99.7,
+            "reward": 0.997,
+            "z_score": 0.5491,
+            "state_metrics": {
+              "kl_to_prior": 0.0023,
+              "entropy": 4.22,
+              "entropy_prior": 4.2376,
+              "tv_to_prior": 0.0303,
+              "max_prob": 0.0439
+            },
+            "op_mass": {
+              "replace": 0.306,
+              "insert": 0.694
+            },
+            "class_mass": {
+              "EXPAND": 0.077,
+              "FACTOR": 0.057,
+              "COLLECT": 0.019,
+              "PAD": 0.019,
+              "BANK": 0.612,
+              "MACRO": 0.216
+            },
+            "matched_probe": {
+              "n_edits": 125,
+              "R_base": 0.7143,
+              "E_R_prior": 0.569,
+              "E_R_net": 0.5784,
+              "E_delta_prior": -0.1453,
+              "E_delta_net": -0.1359,
+              "P_improve_prior": 0.0383,
+              "P_improve_net": 0.0364,
+              "best_edit_R": 1.0
+            }
+          }
+        },
+        {
+          "round": 6,
+          "base_in": [
+            "FRESH1"
+          ],
+          "champ": [
+            "FRESH1"
+          ],
+          "predicted_shape": {
+            "mean": {
+              "A": 4.2291,
+              "B": 6.3885,
+              "C": 6.408,
+              "D": 1.0
+            },
+            "spread": {
+              "A": 1.693,
+              "B": 2.011,
+              "C": 0.5815,
+              "D": 0.35
+            }
+          },
+          "actual_distribution": {
+            "mean": {
+              "A": 4.3571,
+              "B": 6.4286,
+              "C": 6.3571,
+              "D": 1.0
+            },
+            "spread": {
+              "A": 2.0392,
+              "B": 2.1452,
+              "C": 0.6103,
+              "D": 0.0
+            },
+            "mean_combined": 191.96,
+            "max_combined": 600,
+            "best_rubric_seq": [
+              "MACRO3",
+              "FRESH1"
+            ],
+            "n_units": 28
+          },
+          "band_hit": 99.7,
+          "reward": 0.997,
+          "z_score": 0.1904,
+          "cross": {
+            "gate": false,
+            "gate_bounty": 3,
+            "fresh": 1,
+            "fresh_mean": 1,
+            "fresh_kills": 0,
+            "unseen": 1,
+            "unseen_mean": 1,
+            "unseen_kills": 0,
+            "shape": 59.71,
+            "grid21": [
+              1.0,
+              0.0,
+              1.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "props": {
+            "g1": {
+              "n": 20,
+              "mean_R": 0.6024,
+              "mean_delta": -0.1119,
+              "frac_improve": 0.15,
+              "frac_kill": 0
+            },
+            "g2": {
+              "n": 8,
+              "mean_R": 0.6875,
+              "mean_delta": -0.0268,
+              "frac_improve": 0,
+              "frac_kill": 0
+            }
+          },
+          "bank": [
+            "FRESH1",
+            "FRESH2",
+            "FRESH3",
+            "FRESH4",
+            "FRESH5",
+            "FRESH6"
+          ],
+          "banked": [],
+          "secs": 0.37,
+          "net": {
+            "train": {
+              "loss": -0.21971486883345007,
+              "n": 28,
+              "grad_norm": 0.199522576198101
+            },
+            "shape_train": {
+              "shape_loss": 0.2343,
+              "shape_loss_start": 0.2381,
+              "n_groups": 5
+            },
+            "predicted_shape": {
+              "mean": {
+                "A": 4.2291,
+                "B": 6.3885,
+                "C": 6.408,
+                "D": 1.0
+              },
+              "spread": {
+                "A": 1.693,
+                "B": 2.011,
+                "C": 0.5815,
+                "D": 0.35
+              }
+            },
+            "actual_distribution": {
+              "mean": {
+                "A": 4.3571,
+                "B": 6.4286,
+                "C": 6.3571,
+                "D": 1.0
+              },
+              "spread": {
+                "A": 2.0392,
+                "B": 2.1452,
+                "C": 0.6103,
+                "D": 0.0
+              },
+              "mean_combined": 191.96,
+              "max_combined": 600,
+              "best_rubric_seq": [
+                "MACRO3",
+                "FRESH1"
+              ],
+              "n_units": 28
+            },
+            "band_hit": 99.7,
+            "reward": 0.997,
+            "z_score": 0.1904,
+            "state_metrics": {
+              "kl_to_prior": 0.004,
+              "entropy": 4.3035,
+              "entropy_prior": 4.33,
+              "tv_to_prior": 0.0401,
+              "max_prob": 0.038
+            },
+            "op_mass": {
+              "replace": 0.303,
+              "insert": 0.697
+            },
+            "class_mass": {
+              "EXPAND": 0.076,
+              "FACTOR": 0.055,
+              "COLLECT": 0.019,
+              "PAD": 0.019,
+              "BANK": 0.623,
+              "MACRO": 0.208
+            }
+          }
+        }
+      ],
+      "final": [
+        "FRESH1"
+      ],
+      "final_provenance": [
+        "?"
+      ],
+      "bank": {
+        "FRESH1": {
+          "combo": [
+            "SUM_CUBES",
+            "EXPAND_POW",
+            "DISTRIBUTE",
+            "EXPAND_POW",
+            "DISTRIBUTE",
+            "EXPAND_POW",
+            "DISTRIBUTE",
+            "ADD_CANCEL"
+          ],
+          "punch": 8,
+          "fire_rate": 1,
+          "born": 1
+        },
+        "FRESH2": {
+          "combo": [
+            "SUM_CUBES",
+            "EXPAND_POW",
+            "DISTRIBUTE",
+            "ADD_CANCEL",
+            "EXPAND_POW",
+            "DISTRIBUTE"
+          ],
+          "punch": 6,
+          "fire_rate": 1,
+          "born": 1
+        },
+        "FRESH3": {
+          "combo": [
+            "SUM_CUBES",
+            "EXPAND_POW",
+            "DISTRIBUTE",
+            "DISTRIBUTE",
+            "EXPAND_POW",
+            "DISTRIBUTE"
+          ],
+          "punch": 6,
+          "fire_rate": 1,
+          "born": 1
+        },
+        "FRESH4": {
+          "combo": [
+            "SUM_CUBES",
+            "EXPAND_POW",
+            "DISTRIBUTE",
+            "ADD_CANCEL",
+            "EXPAND_POW",
+            "DISTRIBUTE",
+            "FACTOR",
+            "COLLECT"
+          ],
+          "punch": 8,
+          "fire_rate": 1,
+          "born": 3
+        },
+        "FRESH5": {
+          "combo": [
+            "SUM_CUBES",
+            "EXPAND_POW",
+            "DISTRIBUTE",
+            "DISTRIBUTE",
+            "EXPAND_POW",
+            "DISTRIBUTE",
+            "EXPAND_POW",
+            "DISTRIBUTE"
+          ],
+          "punch": 8,
+          "fire_rate": 1,
+          "born": 3
+        },
+        "FRESH6": {
+          "combo": [
+            "SUM_CUBES",
+            "EXPAND_POW",
+            "DISTRIBUTE",
+            "DISTRIBUTE",
+            "EXPAND_POW",
+            "DISTRIBUTE",
+            "DISTRIBUTE",
+            "FACTOR"
+          ],
+          "punch": 8,
+          "fire_rate": 1,
+          "born": 5
+        }
+      },
+      "token_table": {
+        "ADD_CANCEL": {
+          "class": "PAD",
+          "credit": 0.1803,
+          "prediction_accuracy": 0.1803,
+          "brightness": 0.771,
+          "saturation": 0.0,
+          "confidence": 0.444,
+          "n_edits": 4,
+          "rubric_position": {
+            "axes": {
+              "A": 4.0,
+              "B": 5.5,
+              "C": 6.25,
+              "D": 1.0
+            },
+            "vector": [
+              4.0,
+              5.5,
+              6.25,
+              1.0
+            ],
+            "combined": 159.25
+          },
+          "hex": "#c4c4c4",
+          "gate_tally": -0.0526,
+          "family_tally": -0.1187,
+          "variants": 4,
+          "kinds": {
+            "BREAKS": 1,
+            "NEUTRAL": 3
+          }
+        },
+        "BRANCH_FOLD": {
+          "class": "BANK",
+          "credit": 0.1809,
+          "prediction_accuracy": 0.1809,
+          "brightness": 0.7714,
+          "saturation": 0.2917,
+          "confidence": 0.167,
+          "n_edits": 1,
+          "rubric_position": {
+            "axes": {
+              "A": 3.0,
+              "B": 7.0,
+              "C": 8.0,
+              "D": 1.0
+            },
+            "vector": [
+              3.0,
+              7.0,
+              8.0,
+              1.0
+            ],
+            "combined": 168.0
+          },
+          "hex": "#c4b88b",
+          "gate_tally": 0.0545,
+          "family_tally": 0.0631,
+          "variants": 1,
+          "kinds": {
+            "NEUTRAL": 1
+          }
+        },
+        "BRANCH_HOIST": {
+          "class": "BANK",
+          "credit": 0.5135,
+          "prediction_accuracy": 0.5135,
+          "brightness": 0.9204,
+          "saturation": 0.2917,
+          "confidence": 0.167,
+          "n_edits": 1,
+          "rubric_position": {
+            "axes": {
+              "A": 1.0,
+              "B": 6.0,
+              "C": 7.0,
+              "D": 1.0
+            },
+            "vector": [
+              1.0,
+              6.0,
+              7.0,
+              1.0
+            ],
+            "combined": 42.0
+          },
+          "hex": "#eadba6",
+          "gate_tally": -0.374,
+          "family_tally": 0.1313,
+          "variants": 1,
+          "kinds": {
+            "BREAKS": 1
+          }
+        },
+        "COLLECT": {
+          "class": "COLLECT",
+          "credit": 0.3803,
+          "prediction_accuracy": 0.3803,
+          "brightness": 0.8745,
+          "saturation": 0.4688,
+          "confidence": 0.375,
+          "n_edits": 3,
+          "rubric_position": {
+            "axes": {
+              "A": 1.0,
+              "B": 4.333,
+              "C": 8.0,
+              "D": 1.0
+            },
+            "vector": [
+              1.0,
+              4.333,
+              8.0,
+              1.0
+            ],
+            "combined": 34.67
+          },
+          "hex": "#78de76",
+          "gate_tally": -0.374,
+          "family_tally": -0.2021,
+          "variants": 3,
+          "kinds": {
+            "BREAKS": 3
+          }
+        },
+        "COMBINE_POW": {
+          "class": "COLLECT",
+          "credit": 0.4841,
+          "prediction_accuracy": 0.4841,
+          "brightness": 0.9118,
+          "saturation": 0.3929,
+          "confidence": 0.286,
+          "n_edits": 2,
+          "rubric_position": {
+            "axes": {
+              "A": 3.0,
+              "B": 4.0,
+              "C": 6.5,
+              "D": 1.0
+            },
+            "vector": [
+              3.0,
+              4.0,
+              6.5,
+              1.0
+            ],
+            "combined": 108.5
+          },
+          "hex": "#8ee88d",
+          "gate_tally": -0.1597,
+          "family_tally": -0.3687,
+          "variants": 2,
+          "kinds": {
+            "NEUTRAL": 1,
+            "BREAKS": 1
+          }
+        },
+        "DERIV_LIFT": {
+          "class": "BANK",
+          "credit": 0.0508,
+          "prediction_accuracy": 0.0508,
+          "brightness": 0.6854,
+          "saturation": 0.3929,
+          "confidence": 0.286,
+          "n_edits": 2,
+          "rubric_position": {
+            "axes": {
+              "A": 1.0,
+              "B": 1.0,
+              "C": 7.0,
+              "D": 1.0
+            },
+            "vector": [
+              1.0,
+              1.0,
+              7.0,
+              1.0
+            ],
+            "combined": 7.0
+          },
+          "hex": "#ae9f6a",
+          "gate_tally": -0.374,
+          "family_tally": -0.8687,
+          "variants": 2,
+          "kinds": {
+            "BREAKS": 2
+          }
+        },
+        "DERIV_MERGE": {
+          "class": "BANK",
+          "credit": 0.4792,
+          "prediction_accuracy": 0.4792,
+          "brightness": 0.9103,
+          "saturation": 0.2917,
+          "confidence": 0.167,
+          "n_edits": 1,
+          "rubric_position": {
+            "axes": {
+              "A": 1.0,
+              "B": 1.0,
+              "C": 7.0,
+              "D": 1.0
+            },
+            "vector": [
+              1.0,
+              1.0,
+              7.0,
+              1.0
+            ],
+            "combined": 7.0
+          },
+          "hex": "#e8d9a4",
+          "gate_tally": -0.374,
+          "family_tally": -0.8687,
+          "variants": 1,
+          "kinds": {
+            "BREAKS": 1
+          }
+        },
+        "DIFF_CUBES": {
+          "class": "FACTOR",
+          "credit": 0.231,
+          "prediction_accuracy": 0.231,
+          "brightness": 0.8011,
+          "saturation": 0.3929,
+          "confidence": 0.286,
+          "n_edits": 2,
+          "rubric_position": {
+            "axes": {
+              "A": 1.5,
+              "B": 6.0,
+              "C": 7.0,
+              "D": 1.0
+            },
+            "vector": [
+              1.5,
+              6.0,
+              7.0,
+              1.0
+            ],
+            "combined": 63.0
+          },
+          "hex": "#7ca5cc",
+          "gate_tally": -0.3026,
+          "family_tally": 0.0972,
+          "variants": 2,
+          "kinds": {
+            "MIXED": 1,
+            "BREAKS": 1
+          }
+        },
+        "DIFF_SQUARES": {
+          "class": "FACTOR",
+          "credit": 0.1504,
+          "prediction_accuracy": 0.1504,
+          "brightness": 0.7522,
+          "saturation": 0.3929,
+          "confidence": 0.286,
+          "n_edits": 2,
+          "rubric_position": {
+            "axes": {
+              "A": 2.5,
+              "B": 4.0,
+              "C": 8.0,
+              "D": 1.0
+            },
+            "vector": [
+              2.5,
+              4.0,
+              8.0,
+              1.0
+            ],
+            "combined": 116.0
+          },
+          "hex": "#749bbf",
+          "gate_tally": -0.2312,
+          "family_tally": -0.3801,
+          "variants": 2,
+          "kinds": {
+            "MIXED": 1,
+            "BREAKS": 1
+          }
+        },
+        "DISTRIBUTE": {
+          "class": "EXPAND",
+          "credit": 0.1828,
+          "prediction_accuracy": 0.1828,
+          "brightness": 0.7725,
+          "saturation": 0.2917,
+          "confidence": 0.167,
+          "n_edits": 1,
+          "rubric_position": {
+            "axes": {
+              "A": 5.0,
+              "B": 7.0,
+              "C": 6.0,
+              "D": 1.0
+            },
+            "vector": [
+              5.0,
+              7.0,
+              6.0,
+              1.0
+            ],
+            "combined": 210.0
+          },
+          "hex": "#c4a38b",
+          "gate_tally": -0.0118,
+          "family_tally": 0.0574,
+          "variants": 28,
+          "kinds": {
+            "NEUTRAL": 1
+          }
+        },
+        "EXPAND_POW": {
+          "class": "EXPAND",
+          "credit": 0.2696,
+          "prediction_accuracy": 0.2696,
+          "brightness": 0.8223,
+          "saturation": 0.5278,
+          "confidence": 0.444,
+          "n_edits": 4,
+          "rubric_position": {
+            "axes": {
+              "A": 3.0,
+              "B": 5.25,
+              "C": 7.0,
+              "D": 1.0
+            },
+            "vector": [
+              3.0,
+              5.25,
+              7.0,
+              1.0
+            ],
+            "combined": 134.75
+          },
+          "hex": "#d19163",
+          "gate_tally": -0.0195,
+          "family_tally": 0.0631,
+          "variants": 27,
+          "kinds": {
+            "FAMILY_ONLY": 1,
+            "NEUTRAL": 2,
+            "BREAKS": 1
+          }
+        },
+        "EXPAND_PRODUCT": {
+          "class": "EXPAND",
+          "credit": 0.4892,
+          "prediction_accuracy": 0.4892,
+          "brightness": 0.9133,
+          "saturation": 0.3929,
+          "confidence": 0.286,
+          "n_edits": 2,
+          "rubric_position": {
+            "axes": {
+              "A": 3.0,
+              "B": 6.5,
+              "C": 6.5,
+              "D": 1.0
+            },
+            "vector": [
+              3.0,
+              6.5,
+              6.5,
+              1.0
+            ],
+            "combined": 126.0
+          },
+          "hex": "#e8b38d",
+          "gate_tally": -0.1597,
+          "family_tally": 0.1313,
+          "variants": 2,
+          "kinds": {
+            "NEUTRAL": 1,
+            "BREAKS": 1
+          }
+        },
+        "EXPAND_SQUARE": {
+          "class": "EXPAND",
+          "credit": -0.0248,
+          "prediction_accuracy": -0.0248,
+          "brightness": 0.6327,
+          "saturation": 0.2917,
+          "confidence": 0.167,
+          "n_edits": 1,
+          "rubric_position": {
+            "axes": {
+              "A": 1.0,
+              "B": 1.0,
+              "C": 7.0,
+              "D": 1.0
+            },
+            "vector": [
+              1.0,
+              1.0,
+              7.0,
+              1.0
+            ],
+            "combined": 7.0
+          },
+          "hex": "#a18672",
+          "gate_tally": -0.374,
+          "family_tally": -0.8687,
+          "variants": 1,
+          "kinds": {
+            "BREAKS": 1
+          }
+        },
+        "FACTOR": {
+          "class": "FACTOR",
+          "credit": 0.3418,
+          "prediction_accuracy": 0.3418,
+          "brightness": 0.8578,
+          "saturation": 0.2917,
+          "confidence": 0.167,
+          "n_edits": 1,
+          "rubric_position": {
+            "axes": {
+              "A": 1.0,
+              "B": 1.0,
+              "C": 8.0,
+              "D": 1.0
+            },
+            "vector": [
+              1.0,
+              1.0,
+              8.0,
+              1.0
+            ],
+            "combined": 8.0
+          },
+          "hex": "#9abcda",
+          "gate_tally": -0.374,
+          "family_tally": -0.8687,
+          "variants": 1,
+          "kinds": {
+            "BREAKS": 1
+          }
+        },
+        "FACTOR_QUADRATIC": {
+          "class": "FACTOR",
+          "credit": 0.4576,
+          "prediction_accuracy": 0.4576,
+          "brightness": 0.9033,
+          "saturation": 0.575,
+          "confidence": 0.5,
+          "n_edits": 5,
+          "rubric_position": {
+            "axes": {
+              "A": 4.6,
+              "B": 6.4,
+              "C": 6.0,
+              "D": 1.0
+            },
+            "vector": [
+              4.6,
+              6.4,
+              6.0,
+              1.0
+            ],
+            "combined": 197.4
+          },
+          "hex": "#61a6e6",
+          "gate_tally": 0.0831,
+          "family_tally": -0.0687,
+          "variants": 5,
+          "kinds": {
+            "NEUTRAL": 4,
+            "BREAKS": 1
+          }
+        },
+        "FACTOR_SQUARE": {
+          "class": "FACTOR",
+          "credit": 0.4588,
+          "prediction_accuracy": 0.4588,
+          "brightness": 0.9037,
+          "saturation": 0.2917,
+          "confidence": 0.167,
+          "n_edits": 1,
+          "rubric_position": {
+            "axes": {
+              "A": 5.0,
+              "B": 7.0,
+              "C": 6.0,
+              "D": 1.0
+            },
+            "vector": [
+              5.0,
+              7.0,
+              6.0,
+              1.0
+            ],
+            "combined": 210.0
+          },
+          "hex": "#a3c6e6",
+          "gate_tally": 0.0545,
+          "family_tally": 0.1313,
+          "variants": 1,
+          "kinds": {
+            "NEUTRAL": 1
+          }
+        },
+        "FRESH1": {
+          "class": "BANK",
+          "credit": 0.4954,
+          "prediction_accuracy": 0.4954,
+          "brightness": 0.9152,
+          "saturation": 0.7167,
+          "confidence": 0.667,
+          "n_edits": 10,
+          "rubric_position": {
+            "axes": {
+              "A": 5.0,
+              "B": 7.0,
+              "C": 6.0,
+              "D": 1.0
+            },
+            "vector": [
+              5.0,
+              7.0,
+              6.0,
+              1.0
+            ],
+            "combined": 210.0
+          },
+          "hex": "#e9c442",
+          "gate_tally": 0.0409,
+          "family_tally": 0.1313,
+          "variants": 84,
+          "kinds": {
+            "NEUTRAL": 10
+          }
+        },
+        "FRESH2": {
+          "class": "BANK",
+          "credit": 0.5144,
+          "prediction_accuracy": 0.5144,
+          "brightness": 0.9207,
+          "saturation": 0.8229,
+          "confidence": 0.792,
+          "n_edits": 19,
+          "rubric_position": {
+            "axes": {
+              "A": 5.0,
+              "B": 7.0,
+              "C": 6.684,
+              "D": 1.0
+            },
+            "vector": [
+              5.0,
+              7.0,
+              6.684,
+              1.0
+            ],
+            "combined": 233.95
+          },
+          "hex": "#eac029",
+          "gate_tally": 0.0603,
+          "family_tally": 0.1313,
+          "variants": 25,
+          "kinds": {
+            "NEUTRAL": 18,
+            "MIXED": 1
+          }
+        },
+        "FRESH3": {
+          "class": "BANK",
+          "credit": 0.5079,
+          "prediction_accuracy": 0.5079,
+          "brightness": 0.9188,
+          "saturation": 0.8152,
+          "confidence": 0.783,
+          "n_edits": 18,
+          "rubric_position": {
+            "axes": {
+              "A": 5.0,
+              "B": 7.0,
+              "C": 6.111,
+              "D": 1.0
+            },
+            "vector": [
+              5.0,
+              7.0,
+              6.111,
+              1.0
+            ],
+            "combined": 213.89
+          },
+          "hex": "#eac02b",
+          "gate_tally": 0.0351,
+          "family_tally": 0.1313,
+          "variants": 22,
+          "kinds": {
+            "NEUTRAL": 18
+          }
+        },
+        "FRESH4": {
+          "class": "BANK",
+          "credit": 0.519,
+          "prediction_accuracy": 0.519,
+          "brightness": 0.922,
+          "saturation": 0.575,
+          "confidence": 0.5,
+          "n_edits": 5,
+          "rubric_position": {
+            "axes": {
+              "A": 5.0,
+              "B": 7.0,
+              "C": 6.8,
+              "D": 1.0
+            },
+            "vector": [
+              5.0,
+              7.0,
+              6.8,
+              1.0
+            ],
+            "combined": 238.0
+          },
+          "hex": "#ebcd63",
+          "gate_tally": 0.0545,
+          "family_tally": 0.1313,
+          "variants": 6,
+          "kinds": {
+            "NEUTRAL": 5
+          }
+        },
+        "FRESH5": {
+          "class": "BANK",
+          "credit": 0.5137,
+          "prediction_accuracy": 0.5137,
+          "brightness": 0.9205,
+          "saturation": 0.575,
+          "confidence": 0.5,
+          "n_edits": 5,
+          "rubric_position": {
+            "axes": {
+              "A": 5.0,
+              "B": 7.0,
+              "C": 6.0,
+              "D": 1.0
+            },
+            "vector": [
+              5.0,
+              7.0,
+              6.0,
+              1.0
+            ],
+            "combined": 210.0
+          },
+          "hex": "#eacd63",
+          "gate_tally": 0.0341,
+          "family_tally": 0.1313,
+          "variants": 7,
+          "kinds": {
+            "NEUTRAL": 5
+          }
+        },
+        "FRESH6": {
+          "class": "BANK",
+          "credit": 0.5194,
+          "prediction_accuracy": 0.5194,
+          "brightness": 0.9221,
+          "saturation": 0.5278,
+          "confidence": 0.444,
+          "n_edits": 4,
+          "rubric_position": {
+            "axes": {
+              "A": 5.0,
+              "B": 7.0,
+              "C": 6.0,
+              "D": 1.0
+            },
+            "vector": [
+              5.0,
+              7.0,
+              6.0,
+              1.0
+            ],
+            "combined": 210.0
+          },
+          "hex": "#ebcf6f",
+          "gate_tally": 0.0545,
+          "family_tally": 0.1313,
+          "variants": 5,
+          "kinds": {
+            "NEUTRAL": 4
+          }
+        },
+        "MACRO10": {
+          "class": "MACRO",
+          "credit": 0.2946,
+          "prediction_accuracy": 0.2946,
+          "brightness": 0.8353,
+          "saturation": 0.5278,
+          "confidence": 0.444,
+          "n_edits": 4,
+          "rubric_position": {
+            "axes": {
+              "A": 2.0,
+              "B": 5.0,
+              "C": 7.0,
+              "D": 1.0
+            },
+            "vector": [
+              2.0,
+              5.0,
+              7.0,
+              1.0
+            ],
+            "combined": 76.75
+          },
+          "hex": "#be64d4",
+          "gate_tally": -0.3026,
+          "family_tally": -0.0278,
+          "variants": 6,
+          "kinds": {
+            "MIXED": 1,
+            "NEUTRAL": 1,
+            "BREAKS": 2
+          }
+        },
+        "MACRO11": {
+          "class": "MACRO",
+          "credit": 0.3032,
+          "prediction_accuracy": 0.3032,
+          "brightness": 0.8396,
+          "saturation": 0.5278,
+          "confidence": 0.444,
+          "n_edits": 4,
+          "rubric_position": {
+            "axes": {
+              "A": 3.0,
+              "B": 5.25,
+              "C": 7.0,
+              "D": 1.0
+            },
+            "vector": [
+              3.0,
+              5.25,
+              7.0,
+              1.0
+            ],
+            "combined": 134.75
+          },
+          "hex": "#bf65d6",
+          "gate_tally": -0.1597,
+          "family_tally": -0.1358,
+          "variants": 4,
+          "kinds": {
+            "NEUTRAL": 2,
+            "BREAKS": 2
+          }
+        },
+        "MACRO12": {
+          "class": "MACRO",
+          "credit": 0.5095,
+          "prediction_accuracy": 0.5095,
+          "brightness": 0.9193,
+          "saturation": 0.4688,
+          "confidence": 0.375,
+          "n_edits": 3,
+          "rubric_position": {
+            "axes": {
+              "A": 2.0,
+              "B": 3.333,
+              "C": 7.0,
+              "D": 1.0
+            },
+            "vector": [
+              2.0,
+              3.333,
+              7.0,
+              1.0
+            ],
+            "combined": 46.67
+          },
+          "hex": "#d47cea",
+          "gate_tally": -0.2312,
+          "family_tally": -0.5202,
+          "variants": 3,
+          "kinds": {
+            "MIXED": 3
+          }
+        },
+        "MACRO13": {
+          "class": "MACRO",
+          "credit": 0.3659,
+          "prediction_accuracy": 0.3659,
+          "brightness": 0.8685,
+          "saturation": 0.6964,
+          "confidence": 0.643,
+          "n_edits": 9,
+          "rubric_position": {
+            "axes": {
+              "A": 2.778,
+              "B": 5.222,
+              "C": 6.667,
+              "D": 1.0
+            },
+            "vector": [
+              2.778,
+              5.222,
+              6.667,
+              1.0
+            ],
+            "combined": 112.0
+          },
+          "hex": "#be43dd",
+          "gate_tally": -0.1835,
+          "family_tally": -0.0985,
+          "variants": 9,
+          "kinds": {
+            "BREAKS": 5,
+            "NEUTRAL": 4
+          }
+        },
+        "MACRO14": {
+          "class": "MACRO",
+          "credit": 0.2668,
+          "prediction_accuracy": 0.2668,
+          "brightness": 0.8208,
+          "saturation": 0.4688,
+          "confidence": 0.375,
+          "n_edits": 3,
+          "rubric_position": {
+            "axes": {
+              "A": 3.667,
+              "B": 6.667,
+              "C": 6.667,
+              "D": 1.0
+            },
+            "vector": [
+              3.667,
+              6.667,
+              6.667,
+              1.0
+            ],
+            "combined": 165.67
+          },
+          "hex": "#bd6fd1",
+          "gate_tally": -0.0883,
+          "family_tally": 0.1085,
+          "variants": 3,
+          "kinds": {
+            "NEUTRAL": 2,
+            "BREAKS": 1
+          }
+        },
+        "MACRO2": {
+          "class": "MACRO",
+          "credit": 0.3342,
+          "prediction_accuracy": 0.3342,
+          "brightness": 0.8544,
+          "saturation": 0.6458,
+          "confidence": 0.583,
+          "n_edits": 7,
+          "rubric_position": {
+            "axes": {
+              "A": 5.571,
+              "B": 7.857,
+              "C": 6.429,
+              "D": 1.0
+            },
+            "vector": [
+              5.571,
+              7.857,
+              6.429,
+              1.0
+            ],
+            "combined": 287.43
+          },
+          "hex": "#bd4dd9",
+          "gate_tally": 0.245,
+          "family_tally": 0.0555,
+          "variants": 9,
+          "kinds": {
+            "FAMILY_ONLY": 2,
+            "UNIVERSAL": 1,
+            "NEUTRAL": 2,
+            "MIXED": 2
+          }
+        },
+        "MACRO3": {
+          "class": "MACRO",
+          "credit": 0.261,
+          "prediction_accuracy": 0.261,
+          "brightness": 0.8178,
+          "saturation": 0.575,
+          "confidence": 0.5,
+          "n_edits": 5,
+          "rubric_position": {
+            "axes": {
+              "A": 8.0,
+              "B": 8.8,
+              "C": 6.0,
+              "D": 1.0
+            },
+            "vector": [
+              8.0,
+              8.8,
+              6.0,
+              1.0
+            ],
+            "combined": 431.0
+          },
+          "hex": "#b858d0",
+          "gate_tally": 0.3403,
+          "family_tally": 0.1161,
+          "variants": 6,
+          "kinds": {
+            "FAMILY_ONLY": 1,
+            "NEUTRAL": 1,
+            "GATE_ONLY": 2,
+            "MIXED": 1
+          }
+        },
+        "MACRO4": {
+          "class": "MACRO",
+          "credit": 0.2631,
+          "prediction_accuracy": 0.2631,
+          "brightness": 0.8189,
+          "saturation": 0.5278,
+          "confidence": 0.444,
+          "n_edits": 4,
+          "rubric_position": {
+            "axes": {
+              "A": 5.5,
+              "B": 9.0,
+              "C": 5.75,
+              "D": 1.0
+            },
+            "vector": [
+              5.5,
+              9.0,
+              5.75,
+              1.0
+            ],
+            "combined": 274.5
+          },
+          "hex": "#ba62d0",
+          "gate_tally": 0.3641,
+          "family_tally": 0.1313,
+          "variants": 6,
+          "kinds": {
+            "NEUTRAL": 1,
+            "GATE_ONLY": 3
+          }
+        },
+        "MACRO5": {
+          "class": "MACRO",
+          "credit": 0.4896,
+          "prediction_accuracy": 0.4896,
+          "brightness": 0.9135,
+          "saturation": 0.4688,
+          "confidence": 0.375,
+          "n_edits": 3,
+          "rubric_position": {
+            "axes": {
+              "A": 5.667,
+              "B": 7.667,
+              "C": 6.0,
+              "D": 1.0
+            },
+            "vector": [
+              5.667,
+              7.667,
+              6.0,
+              1.0
+            ],
+            "combined": 266.0
+          },
+          "hex": "#d37be8",
+          "gate_tally": 0.1974,
+          "family_tally": 0.1313,
+          "variants": 3,
+          "kinds": {
+            "GATE_ONLY": 1,
+            "NEUTRAL": 2
+          }
+        },
+        "MACRO6": {
+          "class": "MACRO",
+          "credit": 0.3297,
+          "prediction_accuracy": 0.3297,
+          "brightness": 0.8523,
+          "saturation": 0.575,
+          "confidence": 0.5,
+          "n_edits": 5,
+          "rubric_position": {
+            "axes": {
+              "A": 2.8,
+              "B": 6.0,
+              "C": 7.8,
+              "D": 1.0
+            },
+            "vector": [
+              2.8,
+              6.0,
+              7.8,
+              1.0
+            ],
+            "combined": 133.8
+          },
+          "hex": "#c05cd9",
+          "gate_tally": -0.0169,
+          "family_tally": -0.0392,
+          "variants": 6,
+          "kinds": {
+            "FAMILY_ONLY": 1,
+            "NEUTRAL": 1,
+            "MIXED": 3
+          }
+        },
+        "MACRO7": {
+          "class": "MACRO",
+          "credit": 0.2314,
+          "prediction_accuracy": 0.2314,
+          "brightness": 0.8013,
+          "saturation": 0.3929,
+          "confidence": 0.286,
+          "n_edits": 2,
+          "rubric_position": {
+            "axes": {
+              "A": 3.5,
+              "B": 6.5,
+              "C": 7.0,
+              "D": 1.0
+            },
+            "vector": [
+              3.5,
+              6.5,
+              7.0,
+              1.0
+            ],
+            "combined": 153.0
+          },
+          "hex": "#bc7ccc",
+          "gate_tally": -0.0883,
+          "family_tally": 0.1085,
+          "variants": 2,
+          "kinds": {
+            "MIXED": 1,
+            "NEUTRAL": 1
+          }
+        },
+        "MACRO8": {
+          "class": "MACRO",
+          "credit": 0.2721,
+          "prediction_accuracy": 0.2721,
+          "brightness": 0.8237,
+          "saturation": 0.5278,
+          "confidence": 0.444,
+          "n_edits": 4,
+          "rubric_position": {
+            "axes": {
+              "A": 3.5,
+              "B": 6.5,
+              "C": 6.75,
+              "D": 1.0
+            },
+            "vector": [
+              3.5,
+              6.5,
+              6.75,
+              1.0
+            ],
+            "combined": 155.75
+          },
+          "hex": "#bb63d2",
+          "gate_tally": -0.0271,
+          "family_tally": 0.1248,
+          "variants": 7,
+          "kinds": {
+            "FAMILY_ONLY": 1,
+            "MIXED": 1,
+            "BREAKS": 1,
+            "NEUTRAL": 1
+          }
+        },
+        "MACRO9": {
+          "class": "MACRO",
+          "credit": 0.5138,
+          "prediction_accuracy": 0.5138,
+          "brightness": 0.9205,
+          "saturation": 0.5278,
+          "confidence": 0.444,
+          "n_edits": 4,
+          "rubric_position": {
+            "axes": {
+              "A": 2.75,
+              "B": 6.0,
+              "C": 6.75,
+              "D": 1.0
+            },
+            "vector": [
+              2.75,
+              6.0,
+              6.75,
+              1.0
+            ],
+            "combined": 112.0
+          },
+          "hex": "#d16eea",
+          "gate_tally": -0.0526,
+          "family_tally": -0.096,
+          "variants": 4,
+          "kinds": {
+            "MIXED": 3,
+            "NEUTRAL": 1
+          }
+        },
+        "OP:DELETE": {
+          "class": "PAD",
+          "credit": 0.2623,
+          "prediction_accuracy": 0.2623,
+          "brightness": 0.8184,
+          "saturation": 0.0,
+          "confidence": 0.545,
+          "n_edits": 6,
+          "rubric_position": {
+            "axes": {
+              "A": 4.667,
+              "B": 7.0,
+              "C": 6.5,
+              "D": 1.0
+            },
+            "vector": [
+              4.667,
+              7.0,
+              6.5,
+              1.0
+            ],
+            "combined": 215.0
+          },
+          "hex": "#d0d0d0",
+          "gate_tally": 0.0,
+          "family_tally": 0.0,
+          "variants": 0,
+          "kinds": {
+            "MIXED": 2,
+            "BREAKS": 3,
+            "GATE_ONLY": 1
+          }
+        },
+        "OP:SWAP": {
+          "class": "PAD",
+          "credit": 0.2674,
+          "prediction_accuracy": 0.2674,
+          "brightness": 0.8211,
+          "saturation": 0.0,
+          "confidence": 0.444,
+          "n_edits": 4,
+          "rubric_position": {
+            "axes": {
+              "A": 4.5,
+              "B": 7.0,
+              "C": 6.75,
+              "D": 1.0
+            },
+            "vector": [
+              4.5,
+              7.0,
+              6.75,
+              1.0
+            ],
+            "combined": 208.25
+          },
+          "hex": "#d1d1d1",
+          "gate_tally": 0.0,
+          "family_tally": 0.0,
+          "variants": 0,
+          "kinds": {
+            "BREAKS": 2,
+            "NEUTRAL": 1,
+            "GATE_ONLY": 1
+          }
+        },
+        "POW_POW": {
+          "class": "EXPAND",
+          "credit": 0.5154,
+          "prediction_accuracy": 0.5154,
+          "brightness": 0.921,
+          "saturation": 0.2917,
+          "confidence": 0.167,
+          "n_edits": 1,
+          "rubric_position": {
+            "axes": {
+              "A": 5.0,
+              "B": 7.0,
+              "C": 6.0,
+              "D": 1.0
+            },
+            "vector": [
+              5.0,
+              7.0,
+              6.0,
+              1.0
+            ],
+            "combined": 210.0
+          },
+          "hex": "#eac3a6",
+          "gate_tally": 0.0545,
+          "family_tally": 0.1313,
+          "variants": 1,
+          "kinds": {
+            "NEUTRAL": 1
+          }
+        },
+        "POW_PRODUCT": {
+          "class": "EXPAND",
+          "credit": 0.2222,
+          "prediction_accuracy": 0.2222,
+          "brightness": 0.7961,
+          "saturation": 0.3929,
+          "confidence": 0.286,
+          "n_edits": 2,
+          "rubric_position": {
+            "axes": {
+              "A": 3.5,
+              "B": 5.5,
+              "C": 7.0,
+              "D": 1.0
+            },
+            "vector": [
+              3.5,
+              5.5,
+              7.0,
+              1.0
+            ],
+            "combined": 137.0
+          },
+          "hex": "#ca9c7b",
+          "gate_tally": -0.0883,
+          "family_tally": -0.1415,
+          "variants": 2,
+          "kinds": {
+            "BREAKS": 1,
+            "NEUTRAL": 1
+          }
+        },
+        "SPLIT_COEFF": {
+          "class": "PAD",
+          "credit": 0.5154,
+          "prediction_accuracy": 0.5154,
+          "brightness": 0.921,
+          "saturation": 0.0,
+          "confidence": 0.167,
+          "n_edits": 1,
+          "rubric_position": {
+            "axes": {
+              "A": 5.0,
+              "B": 7.0,
+              "C": 6.0,
+              "D": 1.0
+            },
+            "vector": [
+              5.0,
+              7.0,
+              6.0,
+              1.0
+            ],
+            "combined": 210.0
+          },
+          "hex": "#eaeaea",
+          "gate_tally": 0.0545,
+          "family_tally": 0.1313,
+          "variants": 1,
+          "kinds": {
+            "NEUTRAL": 1
+          }
+        },
+        "SUM_CUBES": {
+          "class": "FACTOR",
+          "credit": 0.0,
+          "prediction_accuracy": 0.0,
+          "brightness": 0.65,
+          "saturation": 0.15,
+          "confidence": 0.0,
+          "n_edits": 0,
+          "rubric_position": null,
+          "hex": "#8c99a5",
+          "gate_tally": -0.014,
+          "family_tally": 0.0613,
+          "variants": 25,
+          "kinds": {}
+        }
+      }
+    }
+  ]
+}
