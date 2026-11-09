@@ -2790,3 +2790,45 @@ pure backup untouched; Claude's NX package untouched):
   core, scorer, Net, Marketplace, and Bank (10 patients: the 6
   original + pi_mix, reward, total, combo_ok_shape). Move and
   Orchestration remain blocked. The net iteration is next.
+
+- NET ARENA (Muse, built 2026-11-09 ~18:33 EST, smoke-tested, NOT yet
+  committed — awaiting Adrian's go). Adrian's direction: a larger-scale
+  arena targeting the neural net itself — spin up entire versions of
+  the net loop, give each net a small mutation, run them in parallel,
+  keep the champion that beats random, iterate on that champion, loop.
+  Runner: restart/run_net_arena.py (new file). DESIGN (Muse's calls):
+  population P (default 4); member 0 is the incumbent (unmutated base
+  weights), members 1+ are the base plus Gaussian noise (sigma default
+  0.1, noise std = sigma * max(1.0, std of that array), so ~10% of each
+  array's scale, absolute sigma for all-zero arrays). Each member runs
+  the net arm (arm="net", training ON, the real operating mode) on the
+  SAME (line, seed) pairs in the SAME order (paired comparison; the
+  only difference is the net's weights), one policy object per member
+  reused across its pairs (like pretrain), so the member has a single
+  trained net at the end. Random runs once on the same pairs as the
+  shared baseline. FITNESS = mean of the four normalized net-minus-
+  random margins (gate/7, fresh, unseen, shape/100), mean across all
+  rounds (more stable for short evaluations). "Beats random" is
+  fitness > 0; the individual margins are reported so the size of any
+  win is visible. The champion's final trained weights become the next
+  generation's base. If no member has fitness > 0, that generation
+  reports a null and still carries forward the best member, labeled.
+  Parallelism via a process pool (workers default 1 = serial fallback;
+  each member gets a unique tag so ledger/html files do not collide).
+  Cost: the full 50-round / 20-line run is ~105 min serial, so the
+  arena defaults to a SHORT evaluation (rounds=10, lines=m0,
+  seeds=[11]) — a champion found on a short evaluation should be
+  validated on a longer run before it is trusted. SMOKE TEST (Muse):
+  pop 2, gens 1, rounds 2, serial — works (member 1 champion fitness
+  +0.0103); pop 3, gens 2, rounds 2, workers=2 — parallel works (gen 1
+  champion +0.0103, gen 2 champion +0.0132), champion weights save and
+  load cleanly (v and Wm nonzero after mutation + training). HONEST
+  LIMITS: the fitness values on a 2-round evaluation are noise-sized
+  (+0.01) — the smoke test proves the MACHINERY, not that the arena
+  finds a net that beats random in a meaningful way. The gate is
+  saturated (random ~6.2/7, max margin ~0.8), so the fitness margin is
+  expected to be small and noisy and the arena may return a null. The
+  short evaluation also measures early-round performance (random gate
+  2.75 on 2 rounds vs ~6.2 on 50), not converged performance. The
+  machine has ~1.5 shared CPUs, so 4 workers each get ~30% CPU —
+  parallel is structured in but will not be 4x faster here.
