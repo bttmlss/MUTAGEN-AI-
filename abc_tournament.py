@@ -20,6 +20,30 @@ Architecture (Adrian, do not change):
   - Cycle: micro (fatten) -> macro (lean) -> micro -> macro -> ...
     The net arbitrates both tournaments.
 
+Marketplace hook-up (Engine A, Adrian's directive 2026-11-10):
+  - The macro tournament (layer 2) runs Engine A's marketplace
+    system. One live Marketplace instance per cycle (created in
+    run_fat_lean_cycle, passed to the tournament). Prices move as
+    macro candidates are evaluated: each candidate's moves are
+    recorded (market.record), then avg_cost and profit are computed
+    (profit = bounty - avg_cost, bounty from the gate evaluation).
+  - Macro RANKING is by PROFIT, highest wins (Engine A's ranking).
+    Ties: leaner (smaller size) first, then fewer moves. The lean
+    yardstick survives as the tiebreaker; profit is the deciding
+    metric. A lean candidate tends to have high profit (fewer moves
+    = lower avg cost, if bounty is preserved), but profit — not
+    size alone — decides the measured-best.
+  - The net still controls the macro tournament: the winner is the
+    eligible candidate with the best PREDICTED lean (pred_lean).
+    Accuracy is 1.0 when the net's winner is also the measured-best
+    (by profit). The micro tournament is UNCHANGED (fat yardstick,
+    biggest wins; no marketplace).
+  - Macro candidates come from the macro bank (Engine A macro phase):
+    drop-one variants of the fattest champion (the lean mechanism)
+    PLUS single banked macros (stock + banked, one macro item each).
+    The tournament takes 2 drop-one + 1 banked macro when a banked
+    macro is available, else 3 drop-one.
+
 Yardsticks (concrete, measurable):
   - A candidate is a mutation function (a sequence of moves). It is
     evaluated on the 8 gate probes (PROBE_ORDER_6: SYNTH, SYNTH2,
@@ -85,9 +109,12 @@ sys.path.insert(0, HERE)
 
 from expr import node_count
 from macro_bank import MacroBank
+from marketplace import Marketplace
+from moves import VOCAB
 from mutation import MutationFunction, generate_batch, SEED_M0, DONOR_D0
 from net_policy import EditPolicy, build_pstate
 from net_tokens import TokenBook
+from run_crunch import STOCK_MACROS
 from run_design_b import (PROBE_ORDER, PROBE_ORDER_6, PROBE_TEST_SEEDS,
                           build_probes, test_on_all)
 
@@ -253,11 +280,23 @@ class ABCTournament:
     """One ABC tournament: three candidates compete, the net picks the
     winner. yardstick 'fat' picks the highest PREDICTED fat;
     'lean' picks the highest PREDICTED lean. Only gate-passers are
-    eligible. If none pass, the base remains champion (winner None)."""
+    eligible. If none pass, the base remains champion (winner None).
 
-    def __init__(self, predictor, probes):
+    Marketplace (macro only): when yardstick is 'lean', each
+    candidate is priced through a live Marketplace (one per cycle,
+    passed in as `market`; a fresh one is created if none is given).
+    Candidates are recorded in order (Engine A pattern: record then
+    price), avg_cost and profit are attached to each eval, and the
+    MEASURED-best is by PROFIT (highest wins; ties leaner/smaller
+    size, then fewer moves). The winner is still the net's best
+    predicted lean among the eligible; accuracy is 1.0 when the
+    net's winner is also the profit-best. The micro ('fat')
+    tournament does not use the market."""
+
+    def __init__(self, predictor, probes, market=None):
         self.predictor = predictor
         self.probes = probes
+        self.market = market  # Marketplace for macro profit ranking; None -> fresh one per lean run
 
     def run(self, base_seq, candidates, yardstick, label=""):
         assert yardstick in ("fat", "lean")
@@ -276,6 +315,20 @@ class ABCTournament:
         # 2. Evaluate all three (measurement, after prediction).
         evals = [evaluate_candidate(c, self.probes, label=f"{label}-{i}")
                  for i, c in enumerate(cands)]
+        # 2b. Macro (lean): price via the marketplace. Record each
+        #     candidate in order, then avg_cost/profit (Engine A:
+        #     record then price; the candidate's own usage counts).
+        market = None
+        if yardstick == "lean":
+            market = self.market if self.market is not None else Marketplace()
+            if self.market is None:
+                # Remember a fresh market so later lean runs on this
+                # tournament reuse it (prices keep moving in a cycle).
+                self.market = market
+            for i, c in enumerate(cands):
+                market.record(c)
+                evals[i]["avg_cost"] = market.avg_cost(c)
+                evals[i]["profit"] = market.profit(evals[i]["total_bounty_6"], c)
         # 3. Eligibility: gate-passers only.
         eligible = [i for i, e in enumerate(evals) if e["gate_pass"]]
         # 4. Winner: best PREDICTED score among the eligible (ties -> lowest index).
@@ -284,13 +337,18 @@ class ABCTournament:
             winner_idx = max(eligible, key=lambda i: (preds[i][key], -i))
         # 5. Prediction accuracy: 1.0 if the net's winner is also the
         #    measured-best eligible candidate, else 0.0.
+        #    Fat: measured-best = biggest size. Lean: measured-best =
+        #    highest PROFIT, ties leaner (smaller size), then fewer moves.
         measured_best_idx = None
         accuracy = None
         if eligible:
             if yardstick == "fat":
                 measured_best_idx = max(eligible, key=lambda i: (evals[i]["size"], -i))
             else:
-                measured_best_idx = min(eligible, key=lambda i: (evals[i]["size"], -i))
+                measured_best_idx = max(
+                    eligible,
+                    key=lambda i: (evals[i]["profit"], -evals[i]["size"],
+                                   -len(evals[i]["seq"]), -i))
             accuracy = 1.0 if winner_idx == measured_best_idx else 0.0
         # 6. Training records (pstate + actual distribution per candidate).
         # Only built when the predictor supplies real pstates (the stub
@@ -310,6 +368,8 @@ class ABCTournament:
             "pred_fat": [p["pred_fat"] for p in preds],
             "pred_lean": [p["pred_lean"] for p in preds],
             "evals": evals,
+            "avg_costs": [e.get("avg_cost") for e in evals],
+            "profits": [e.get("profit") for e in evals],
             "eligible": eligible,
             "winner_idx": winner_idx,
             "winner_seq": cands[winner_idx] if winner_idx is not None else None,
@@ -339,14 +399,108 @@ def micro_candidates(base_seq, donor_seq, rng, k=3):
     return out[:k]
 
 
-def macro_candidates(fat_seq, k=3):
-    """Three macro candidates: simplifications of the fattest champion,
-    each dropping one move (drop-one). The leanest gate-passer among
-    them is the macro winner. Drop positions are ordered last, first,
-    middle, then the rest, so the most natural lean (undoing the most
-    recent addition) is always among the three. Returns fewer than k
-    if the sequence is too short to drop from (length 1 has no
-    drop-one)."""
+# Micro stall guard (2026-11-10). A short base (a single banked macro
+# after the lean tournament collapses to one) leaves point_edit /
+# crossover almost nothing to preserve: most variants replace the
+# macro and die at the gate, and a bad batch of 3 leaves the micro
+# tournament with no eligible winner. The guard only acts when the
+# standard batch has ZERO gate-passers, so every
+# round that was not stalled draws exactly what it drew before.
+GUARD_MAX_BASE_LEN = None  # None = guard any base length. It fires only
+                           # when the whole batch fails the gate; bases of
+                           # length 3-5 stall the same way (~1 in 9 batches)
+STALL_EXTRA_DRAWS = 24  # stage 1: rng-driven base-preserving extensions
+
+
+def _extension_draw(base_seq, donor_seq, rng):
+    """One base-PRESERVING candidate: the whole base kept, one move
+    (or a short donor tail) added. Adding moves is what the fat
+    yardstick wants, and keeping the base keeps the gate alive."""
+    base_seq = tuple(base_seq)
+    r = rng.random()
+    if r < 0.30 and donor_seq:
+        n = rng.randint(1, min(3, len(donor_seq)))
+        i = rng.randrange(len(donor_seq) - n + 1)
+        add = tuple(donor_seq[i:i + n])
+        return base_seq + add if rng.random() < 0.5 else add + base_seq
+    mv = rng.choice(VOCAB)
+    pos = rng.randrange(len(base_seq) + 1)
+    return base_seq[:pos] + (mv,) + base_seq[pos:]
+
+
+def micro_candidates_guarded(base_seq, donor_seq, rng, k=3, probes=None):
+    """micro_candidates plus the stall guard. Returns (cands, info).
+
+    info['mode'] is explicit, never silent:
+      'standard'      guard off (probes None) or the
+                      standard batch already had a gate-passer
+      'extension'     stage 1: base-preserving extensions (rng)
+      'enumeration'   stage 2: deterministic one-move extensions
+                      base+(m,) and (m,)+base over VOCAB, in order
+      'no_passer'     stage 3 FALLBACK: nothing passed; the original
+                      batch is returned, the micro tournament will
+                      have no eligible winner and the base stays
+                      champion (micro accuracy None)
+    Passers found by stages 1/2 REPLACE non-passers in the batch
+    (passers first); the gate itself is untouched and the net still
+    picks the winner among the 3 on its own prediction."""
+    base_seq = tuple(base_seq)
+    cands = micro_candidates(base_seq, donor_seq, rng, k)
+    info = {"mode": "standard", "extra_draws": 0, "base_len": len(base_seq)}
+    if probes is None or (GUARD_MAX_BASE_LEN is not None
+                          and len(base_seq) > GUARD_MAX_BASE_LEN):
+        return cands, info
+
+    def passes(c):
+        return evaluate_candidate(c, probes)["gate_pass"]
+
+    if any(passes(c) for c in cands):
+        return cands, info
+    seen = set(cands) | {base_seq}
+    found = []
+    # Stage 1: rng-driven base-preserving extensions.
+    for _ in range(STALL_EXTRA_DRAWS):
+        info["extra_draws"] += 1
+        c = _extension_draw(base_seq, donor_seq, rng)
+        if c in seen:
+            continue
+        seen.add(c)
+        if passes(c):
+            found.append(c)
+            if len(found) >= k:
+                break
+    mode = "extension"
+    # Stage 2: deterministic enumeration (no rng; always same answer).
+    if not found:
+        mode = "enumeration"
+        for m in VOCAB:
+            for c in (base_seq + (m,), (m,) + base_seq):
+                if c in seen:
+                    continue
+                seen.add(c)
+                if passes(c):
+                    found.append(c)
+            if len(found) >= k:
+                break
+    if not found:
+        info["mode"] = "no_passer"  # stage 3: explicit fallback
+        return cands, info
+    info["mode"] = mode
+    out = found[:k]
+    for c in cands:  # pad with the original (non-passing) draws
+        if len(out) >= k:
+            break
+        out.append(c)
+    return out[:k], info
+
+
+def _drop_one_variants(fat_seq, k=3):
+    """Drop-one simplifications of the fattest champion (the lean
+    mechanism). Drop positions ordered last, first, middle, then the
+    rest, so the most natural lean (undoing the most recent addition)
+    is always among them. Returns up to k variants (fewer if the
+    sequence is too short; length 1 has no drop-one). Pads with
+    drop-two variants if the sequence is short."""
     fat_seq = tuple(fat_seq)
     out = []
     if len(fat_seq) < 2:
@@ -373,6 +527,55 @@ def macro_candidates(fat_seq, k=3):
     return out[:k]
 
 
+def _banked_macros(fat_seq, drops, bank=None, stock_macros=None):
+    """Banked macros as single-item sequences (Engine A macro phase:
+    stock + banked, one macro item each), distinct from the fat
+    champion and from the drop-one variants. Bank entries first
+    (highest punch first), then stock macros in order. (In the
+    tournament cycle the bank starts empty, so this is usually the
+    stock macros in order.)"""
+    fat_seq = tuple(fat_seq)
+    names = []
+    if bank is not None:
+        names += sorted(bank.entries.keys(),
+                        key=lambda n: -bank.entries[n]["punch"])
+    if stock_macros is not None:
+        names += list(stock_macros)
+    out = []
+    for name in names:
+        cand = (name,)
+        if cand != fat_seq and cand not in drops and cand not in out:
+            out.append(cand)
+    return out
+
+
+def macro_candidates(fat_seq, k=3, bank=None, stock_macros=None):
+    """Macro candidates: simplifications of the fattest champion.
+    Without a bank (bank=None, stock_macros=None) this is exactly the
+    old behavior: drop-one variants only (up to k). With a bank /
+    stock macros (Engine A macro phase), the candidates are drop-one
+    variants PLUS single banked macros (stock + banked, one macro
+    item each): 2 drop-one + 1 banked macro when the drops are
+    plentiful; when the fat champion is short (few/no drop-one
+    variants), banked macros fill the remaining slots so the
+    tournament still has k candidates. The drop-one variants are
+    the lean mechanism and are never removed; the banked macros are
+    additional Engine A-style lean candidates (a single macro is the
+    leanest shape). Returns fewer than k only when neither drops
+    nor banked macros can fill the slots."""
+    fat_seq = tuple(fat_seq)
+    drops = _drop_one_variants(fat_seq, k)
+    if bank is None and stock_macros is None:
+        return drops[:k]
+    banked = _banked_macros(fat_seq, drops, bank=bank,
+                            stock_macros=stock_macros)
+    if len(drops) >= 2:
+        # 2 drop-one + 1 banked macro.
+        return (drops[:2] + banked[:1])[:k]
+    # Short fat champion: drops are few; fill with banked macros.
+    return (drops + banked)[:k]
+
+
 # ------------------------------------------------------------------ the cycle
 def run_fat_lean_cycle(base_seq, predictor, probes, donor_seq, rng,
                        rounds=4, label="cycle"):
@@ -380,20 +583,31 @@ def run_fat_lean_cycle(base_seq, predictor, probes, donor_seq, rng,
     (fat yardstick, picks the fattest champion) then a macro
     tournament (lean yardstick, takes the fattest champion and makes
     it lean). The next round starts from the lean champion.
-    Returns a list of per-round records."""
+    One live Marketplace per cycle (Engine A hook-up): it is created
+    here and passed to the tournament, so macro prices move as macro
+    candidates are evaluated across rounds. The macro tournament
+    ranks by PROFIT (highest wins; ties leaner, then fewer moves).
+    Macro candidates are drop-one variants of the fattest champion
+    plus one single banked macro (stock + banked, from the
+    predictor's bank). Returns a list of per-round records."""
     base = tuple(base_seq)
-    tournament = ABCTournament(predictor, probes)
+    market = Marketplace()
+    tournament = ABCTournament(predictor, probes, market=market)
+    bank = getattr(predictor, "bank", None)
     records = []
     for rno in range(1, rounds + 1):
         # MICRO: fatten.
-        micros = micro_candidates(base, donor_seq, rng, k=3)
+        micros, micro_gen = micro_candidates_guarded(base, donor_seq, rng, k=3,
+                                                     probes=probes)
         if len(micros) < 3:
             raise RuntimeError(f"round {rno}: only {len(micros)} micro candidates")
         micro = tournament.run(base, micros, "fat", label=f"{label}-r{rno}-micro")
+        micro["generation"] = micro_gen
         fat_champ = micro["winner_seq"] if micro["winner_seq"] is not None else base
         fat_eval = evaluate_candidate(fat_champ, probes, label=f"{label}-r{rno}-fat")
-        # MACRO: lean the fattest champion.
-        macros = macro_candidates(fat_champ, k=3)
+        # MACRO: lean the fattest champion (profit ranking, banked macro in play).
+        macros = macro_candidates(fat_champ, k=3, bank=bank,
+                                  stock_macros=STOCK_MACROS)
         if len(macros) == 3:
             macro = tournament.run(fat_champ, macros, "lean", label=f"{label}-r{rno}-macro")
             lean_champ = macro["winner_seq"] if macro["winner_seq"] is not None else fat_champ
@@ -401,6 +615,13 @@ def run_fat_lean_cycle(base_seq, predictor, probes, donor_seq, rng,
             macro = None
             lean_champ = fat_champ
         lean_eval = evaluate_candidate(lean_champ, probes, label=f"{label}-r{rno}-lean")
+        # The lean champion's profit (from the macro tournament's
+        # pricing; None when no macro tournament ran this round).
+        lean_profit = None
+        lean_avg_cost = None
+        if macro is not None and macro["winner_idx"] is not None:
+            lean_profit = macro["evals"][macro["winner_idx"]].get("profit")
+            lean_avg_cost = macro["evals"][macro["winner_idx"]].get("avg_cost")
         # Train the net on this round's actuals.
         train_records = list(micro["train_records"])
         if macro is not None:
@@ -419,6 +640,9 @@ def run_fat_lean_cycle(base_seq, predictor, probes, donor_seq, rng,
             "macro": macro,
             "lean_champ": lean_champ,
             "lean_eval": lean_eval,
+            "lean_profit": lean_profit,
+            "lean_avg_cost": lean_avg_cost,
+            "market_snapshot": market.snapshot(),
         })
         base = lean_champ
     return records
