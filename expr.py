@@ -329,7 +329,7 @@ class Call:
         cmask = 0
         for arg in args:
             cmask |= arg._mask
-        arity_ok = ((name in ("float", "round") and len(args) == 1)
+        arity_ok = ((name in ("float", "round", "exp") and len(args) == 1)
                     or (name in ("min", "max") and len(args) == 2))
         smask = 0 if arity_ok else MASK_INVALID
         object.__setattr__(self, "_self_mask", smask)
@@ -867,7 +867,7 @@ def _validate_uncached(e: Expr) -> Tuple[bool, str]:
                     return False, why
             return True, ""
         if r == 8:
-            arity_ok = ((e.name in ("float", "round") and len(e.args) == 1)
+            arity_ok = ((e.name in ("float", "round", "exp") and len(e.args) == 1)
                         or (e.name in ("min", "max") and len(e.args) == 2))
             if not arity_ok:
                 return False, "unsupported Call function"
@@ -1065,6 +1065,12 @@ def differentiate(e: Expr, var: str) -> Expr:
             return differentiate(args[0], var)
         if n == "round":
             return _C0
+        if n == "exp":
+            # Chain rule: d/dv exp(a) = exp(a) * da/dv.
+            da = differentiate(args[0], var)
+            if da._rank == 0 and da.n == 0:
+                return _C0
+            return norm_mul((Call("exp", (args[0],)), da))
         a, b = args
         da, db = differentiate(a, var), differentiate(b, var)
         if n == "min":      # b only when a > b

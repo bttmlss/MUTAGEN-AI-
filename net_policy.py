@@ -29,7 +29,7 @@ import math
 import numpy as np
 
 from moves import MACROS, MOVE_ORDER, VOCAB, expand_sequence
-from net_tokens import CLASSES, N_LEARN, RUBRIC_AXES
+from net_tokens import CLASSES, GATE_CELLS, N_LEARN, RUBRIC_AXES
 
 OPS = ["replace", "insert", "delete", "swap"]
 LMAX = 24            # inserts are not offered beyond this length
@@ -37,9 +37,9 @@ S_MAX = 4.0          # bound on the learned log-odds shift
 EPS_MIX = 0.05       # sample from (1-eps)*pi + eps*p0
 ENGINES = ["A", "B", "C", "D"]
 N_ENGINES = len(ENGINES)
-SHARED_A = 7
-SHARED_C = 7
-SHARED_D = 7
+SHARED_A = len(GATE_CELLS)   # one bounty value per gate probe
+SHARED_C = len(GATE_CELLS)   # one shape-fitness value per gate probe
+SHARED_D = len(GATE_CELLS)   # one shrink value per gate probe
 SHARED_DIM = SHARED_A + SHARED_C + SHARED_D
 TOKEN_DIM = len(CLASSES) + 4 + len(MOVE_ORDER)       # colour facts (10) + type histogram (17)
 ACTION_DIM = 4 + 3 + 3 * TOKEN_DIM

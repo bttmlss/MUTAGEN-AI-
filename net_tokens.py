@@ -14,13 +14,13 @@ import colorsys
 import json
 import math
 
-GATE_CELLS = ["SYNTH", "SYNTH2", "SYNTH3", "SYNTH4", "E0", "E1", "E2"]
+GATE_CELLS = ["SYNTH", "SYNTH2", "SYNTH3", "SYNTH4", "SYNTH5", "E0", "E1", "E2"]
 FAMILY_CELLS = ["squared_sum", "diff_squares", "sum_cubes", "diff_cubes", "cube_prod",
                 "prod_sums", "nested_pow", "quad_factor", "plain_pow", "higher_pow",
                 "prod_sum_pow"]
 UNSEEN_CELLS = ["cube_sum", "prod_pows", "triple_prod"]
-N_LEARN = len(GATE_CELLS) + len(FAMILY_CELLS)       # 18 cells that may carry reward/credit
-N_GRID = N_LEARN + len(UNSEEN_CELLS)                # 21
+N_LEARN = len(GATE_CELLS) + len(FAMILY_CELLS)       # 19 cells that may carry reward/credit
+N_GRID = N_LEARN + len(UNSEEN_CELLS)                # 22
 RUBRIC_AXES = ("A", "B", "C", "D")
 
 CLASSES = ["EXPAND", "FACTOR", "COLLECT", "PAD", "MACRO", "BANK"]
@@ -69,7 +69,7 @@ def count_units(edits_or_tokens):
 
 
 def grid_vector(gate_pass, fam_rates, unseen_rates=None):
-    """21-vector (lists in, list out). Missing unseen cells are None."""
+    """22-vector (lists in, list out). Missing unseen cells are None."""
     out = [float(x) for x in gate_pass] + [float(x) for x in fam_rates]
     out += ([float(x) for x in unseen_rates] if unseen_rates is not None
             else [None] * len(UNSEEN_CELLS))
@@ -77,7 +77,7 @@ def grid_vector(gate_pass, fam_rates, unseen_rates=None):
 
 
 def grid_kind(child, parent, tol=1e-9):
-    """Label what an edit did on the 18 learnable cells, relative to its parent."""
+    """Label what an edit did on the 19 learnable cells, relative to its parent."""
     ng = len(GATE_CELLS)
     dg = [child[i] - parent[i] for i in range(ng)]
     df = [child[i] - parent[i] for i in range(ng, N_LEARN)]
@@ -98,7 +98,7 @@ class TokenBook:
     def __init__(self):
         self.n = {}            # token -> number of edits that introduced it
         self.credit = {}       # token -> EMA of prediction accuracy (brightness input)
-        self.cell_sum = {}     # token -> 18-vector, sum of cell values of variants containing it
+        self.cell_sum = {}     # token -> 19-vector, sum of cell values of variants containing it
         self.cell_n = {}       # token -> count of those variants
         self.kinds = {}        # token -> {kind: count} for edits that introduced it
         self.edit_counter = 0

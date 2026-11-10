@@ -25,7 +25,7 @@ import os
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-from expr import Add, Const, Mul, Pow, Var, normalize, render
+from expr import Add, Const, Deriv, Mul, Pow, Var, differentiate, normalize, render
 from moves import (
     MOVE_ORDER, MACROS, VOCAB, apply_step, enumerate_legal_actions,
     expand_sequence, apply_sequence, legal_names,
@@ -64,6 +64,11 @@ def eval_expr(e, vals):
         return out
     if isinstance(e, Pow):
         return eval_expr(e.base, vals) ** e.exp
+    if isinstance(e, Deriv):
+        # Evaluate a derivative by differentiating symbolically first
+        # (same approach as code_eval.eval_prog). DERIV moves are in
+        # VOCAB, so Deriv nodes legitimately appear in traces.
+        return eval_expr(differentiate(e.expr, e.var), vals)
     raise TypeError(f"cannot eval {e!r}")
 
 
@@ -117,14 +122,16 @@ def t_vocab():
     # PLUS Engine G (2026-11-09): INLINE_LET + EXTRACT_CSE + BRANCH_HOIST +
     # BRANCH_FOLD (4 code singles, no new macros) — 24 singles + 13 macros
     # = 37 VOCAB items.
-    check(len(MOVE_ORDER) == 24, f"MOVE_ORDER must have 24, got {len(MOVE_ORDER)}")
+    # PLUS exp (2026-11-09): EXP_MERGE + EXP_SPLIT + EXP_POW (3 singles,
+    # no new macros) — 27 singles + 13 macros = 40 VOCAB items.
+    check(len(MOVE_ORDER) == 27, f"MOVE_ORDER must have 27, got {len(MOVE_ORDER)}")
     check(len(MACROS) == 13, f"MACROS must have 13, got {len(MACROS)}")
-    check(len(VOCAB) == 37, f"VOCAB must have 37, got {len(VOCAB)}")
+    check(len(VOCAB) == 40, f"VOCAB must have 40, got {len(VOCAB)}")
     for m in NEW_MOVES:
         check(m in MOVE_ORDER, f"{m} missing from MOVE_ORDER")
     for m in NEW_MACROS:
         check(m in MACROS, f"{m} missing from MACROS")
-    return "20 singles + 13 macros = 33 VOCAB items"
+    return "27 singles + 13 macros = 40 VOCAB items"
 
 
 def t_macros_new():

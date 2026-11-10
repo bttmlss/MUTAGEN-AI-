@@ -42,7 +42,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 from detectors import test_variant
-from expr import Add, Const, Mul, Pow, Var, depth, node_count, normalize, render
+from expr import Add, Call, Const, Mul, Pow, Var, depth, node_count, normalize, render
 from moves import VOCAB
 from mutation import (
     DONOR_D0,
@@ -65,13 +65,15 @@ SEED_LABELS = [11, 22, 33]
 # Fixed test seed per probe (one seed per probe, recorded, same for
 # every variant). Distinct from the cross-test bases below.
 PROBE_TEST_SEEDS = {"C6b": 510000, "SYNTH": 520000, "SYNTH2": 530000,
-                    "SYNTH3": 540000, "SYNTH4": 580000, "E0": 550000, "E1": 560000,
+                    "SYNTH3": 540000, "SYNTH4": 580000, "SYNTH5": 590000,
+                    "E0": 550000, "E1": 560000,
                     "E2": 570000}
 PROBE_ORDER = ["C6b", "SYNTH", "SYNTH2", "SYNTH3", "SYNTH4", "E0", "E1", "E2"]
-PROBE_ORDER_6 = ["SYNTH", "SYNTH2", "SYNTH3", "SYNTH4", "E0", "E1", "E2"]
+PROBE_ORDER_6 = ["SYNTH", "SYNTH2", "SYNTH3", "SYNTH4", "SYNTH5", "E0", "E1", "E2"]
 # Cross-test bases (5 fresh seeds per probe, champ_idx offset).
 XT_BASES = {"C6b": 610000, "SYNTH": 620000, "SYNTH2": 630000,
-            "SYNTH3": 640000, "SYNTH4": 680000, "E0": 650000, "E1": 660000, "E2": 670000}
+            "SYNTH3": 640000, "SYNTH4": 680000, "SYNTH5": 690000,
+            "E0": 650000, "E1": 660000, "E2": 670000}
 
 
 def atomic_json(path, obj):
@@ -144,6 +146,23 @@ def synth4():
     )))
 
 
+def synth5():
+    """SYNTH5 (2026-11-09, exp probe): the probe the exp moves need.
+    EXP_MERGE on exp(x)*exp(y) + EXP_SPLIT on exp(u+v) + EXP_POW on
+    (exp(z))^2 + DISTRIBUTE on (u+v)*w. Built so the new moves have a
+    site on an equation he actually works on, and so M0 still passes:
+    EXPAND_POW and DISTRIBUTE fire, COLLECT stalls (2 changing steps,
+    forward but simple, bounty 0.25)."""
+    x, y, z, w, u, v = (Var(n) for n in ("x", "y", "z", "w", "u", "v"))
+    return normalize(Add((
+        Mul((Call("exp", (x,)), Call("exp", (y,)))),
+        Call("exp", (Add((u, v)),)),
+        Pow(Call("exp", (z,)), 2),
+        Mul((Add((u, v)), w)),
+        Pow(w, 2),
+    )))
+
+
 def build_probes():
     base = seed_probe_clones()
     probes = {
@@ -152,6 +171,7 @@ def build_probes():
         "SYNTH2": Clone(synth2(), "SYNTH2"),
         "SYNTH3": Clone(synth3(), "SYNTH3"),
         "SYNTH4": Clone(synth4(), "SYNTH4"),
+        "SYNTH5": Clone(synth5(), "SYNTH5"),
         "E0": base["E0"],
         "E1": base["E1"],
         "E2": base["E2"],
@@ -164,7 +184,11 @@ def test_on_all(variant, probes):
     """Test one variant on all 7 probes (fixed seed per probe).
     Returns per-probe summaries (no full trace) + aggregates."""
     per = {}
-    for pname in PROBE_ORDER:
+    # Union of both orders: the exp batch added SYNTH5 to PROBE_ORDER_6
+    # but not to PROBE_ORDER, so iterating PROBE_ORDER alone left
+    # `per` without SYNTH5 and the PROBE_ORDER_6 sums raised KeyError.
+    # (Fix 2026-11-10, found while building the fit-back gate.)
+    for pname in dict.fromkeys(list(PROBE_ORDER) + list(PROBE_ORDER_6)):
         t = test_variant(variant, probes[pname], PROBE_TEST_SEEDS[pname])
         per[pname] = {
             "forward": bool(t["forward"]),

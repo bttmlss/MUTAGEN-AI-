@@ -47,6 +47,7 @@ from typing import List, Optional, Tuple
 
 from expr import (
     Add,
+    Call,
     Const,
     Deriv,
     IfPos,
@@ -92,6 +93,9 @@ MOVE_ORDER = (
     "EXTRACT_CSE",
     "BRANCH_HOIST",
     "BRANCH_FOLD",
+    "EXP_MERGE",
+    "EXP_SPLIT",
+    "EXP_POW",
 )
 
 SINGLES = set(MOVE_ORDER)
@@ -122,7 +126,8 @@ VOCAB = tuple(MOVE_ORDER) + tuple(MACROS.keys())
 NEW_MOVES = frozenset({"POW_PRODUCT", "POW_POW", "EXPAND_SQUARE", "FACTOR_SQUARE",
                        "EXPAND_PRODUCT", "EXPAND_SQUARE_PROD",
                        "DERIV_MERGE", "DERIV_LIFT",
-                       "INLINE_LET", "EXTRACT_CSE", "BRANCH_HOIST", "BRANCH_FOLD"})
+                       "INLINE_LET", "EXTRACT_CSE", "BRANCH_HOIST", "BRANCH_FOLD",
+                       "EXP_MERGE", "EXP_SPLIT", "EXP_POW"})
 
 Action = Tuple[str, int, int]  # (move name, site index k, param index p)
 
@@ -537,6 +542,35 @@ def _branch_fold_sites(root):
     return out
 
 
+# ------------------------------------------------------- exp moves (2026-11-09)
+def _exp_merge_sites(root):
+    # A Mul with >=2 Call("exp") factors: exp(a)*exp(b) -> exp(a+b).
+    # Value-preserving: the product of exponentials is the exponential
+    # of the sum.
+    return [(path, node) for path, node in preorder_nodes(root)
+            if isinstance(node, Mul)
+            and sum(1 for f in node.factors
+                    if isinstance(f, Call) and f.name == "exp") >= 2]
+
+
+def _exp_split_sites(root):
+    # A Call("exp") whose arg is an Add with >=2 terms: exp(a+b) ->
+    # exp(a)*exp(b). Value-preserving: the exponential of a sum is the
+    # product of the exponentials.
+    return [(path, node) for path, node in preorder_nodes(root)
+            if isinstance(node, Call) and node.name == "exp"
+            and len(node.args) == 1 and isinstance(node.args[0], Add)]
+
+
+def _exp_pow_sites(root):
+    # A Pow whose base is Call("exp") and whose exponent is an int >= 2:
+    # (exp(a))^n -> exp(n*a). Value-preserving: (exp(a))^n = exp(n*a).
+    # Capped at n <= MAX_EXP (4), so the result always validates.
+    return [(path, node) for path, node in preorder_nodes(root)
+            if isinstance(node, Pow) and isinstance(node.base, Call)
+            and node.base.name == "exp" and node.exp >= 2]
+
+
 def _fresh_let_name(root):
     """First t0, t1, ... not already a symbol in root. Engine G."""
     used = symbols_of(root)
@@ -604,6 +638,9 @@ _SITES = {
     "EXTRACT_CSE": _extract_cse_sites,
     "BRANCH_HOIST": _branch_hoist_sites,
     "BRANCH_FOLD": _branch_fold_sites,
+    "EXP_MERGE": _exp_merge_sites,
+    "EXP_SPLIT": _exp_split_sites,
+    "EXP_POW": _exp_pow_sites,
 }
 
 
@@ -632,6 +669,12 @@ def _params_for(move, site):
     if move == "BRANCH_HOIST":
         return _branch_hoist_common(site)
     if move == "BRANCH_FOLD":
+        return [0]
+    if move == "EXP_MERGE":
+        return [0]
+    if move == "EXP_SPLIT":
+        return [0]
+    if move == "EXP_POW":
         return [0]
     if move == "COMBINE_POW":
         counts = {}
@@ -1133,6 +1176,32 @@ def apply_step(root, step):
                Pow(_abs_term(b), 2))
         other = [f for j, f in enumerate(site.factors) if j != sq_idx[p]]
         new_sub = Add(tuple(Mul(tuple(other) + (t,)) for t in tri))
+    elif move == "EXP_MERGE":
+        # exp(a)*exp(b) -> exp(a+b). Value-preserving: the product of
+        # exponentials is the exponential of the sum. Merges the first
+        # two exp factors (p == 0, the only param).
+        exps = [f for f in site.factors
+                if isinstance(f, Call) and f.name == "exp"]
+        a, b = exps[0].args[0], exps[1].args[0]
+        merged = Call("exp", (normalize(Add((a, b))),))
+        rest = []
+        skipped = 0
+        for f in site.factors:
+            if isinstance(f, Call) and f.name == "exp" and skipped < 2:
+                skipped += 1
+            else:
+                rest.append(f)
+        new_factors = rest + [merged]
+        new_sub = Mul(tuple(new_factors)) if len(new_factors) > 1 else new_factors[0]
+    elif move == "EXP_SPLIT":
+        # exp(a+b) -> exp(a)*exp(b). Value-preserving: the exponential
+        # of a sum is the product of the exponentials.
+        terms = site.args[0].terms
+        new_sub = Mul(tuple(Call("exp", (t,)) for t in terms))
+    elif move == "EXP_POW":
+        # (exp(a))^n -> exp(n*a). Value-preserving: (exp(a))^n = exp(n*a).
+        # n <= MAX_EXP (4), so the result always validates.
+        new_sub = Call("exp", (normalize(Mul((Const(site.exp), site.base.args[0]))),))
     else:
         raise ValueError(f"unknown move {move}")
     return normalize(replace_at_path(root, path, new_sub))

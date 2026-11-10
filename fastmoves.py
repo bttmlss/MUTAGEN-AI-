@@ -6,7 +6,7 @@ import itertools
 import random
 from functools import lru_cache
 
-from expr import (Add, Const, IfPos, Let, Mul, Pow, Var, MAX_EXP, _C0, _CM1, _const, _var,
+from expr import (Add, Call, Const, IfPos, Let, Mul, Pow, Var, MAX_EXP, _C0, _CM1, _const, _var,
                   MASK_ADD, MASK_MUL, MASK_POW, MASK_DERIV, MASK_LET, MASK_IFPOS,
                   MASK_EXP_POW, MASK_DISTRIBUTE, MASK_POW_PROD, MASK_POW_POW,
                   MASK_EXP_SQ, MASK_EXP_PROD, MASK_EXP_SQ_PROD, MASK_SPLIT_COEFF,
@@ -47,6 +47,8 @@ MOVE_REQ_MASK = {
     "INLINE_LET": MASK_LET,
     "BRANCH_HOIST": MASK_IFPOS,
     "BRANCH_FOLD": MASK_IFPOS,
+    "EXP_MERGE": MASK_MUL,
+    "EXP_POW": MASK_POW,
 }
 
 _EXACT_MASK_MOVES = {
@@ -387,6 +389,28 @@ def apply_unchecked(root, move, k, p):
             norm_sub = norm_mul((common, IfPos(site.cond, t_new, e_new)))
     elif move == "BRANCH_FOLD":
         norm_sub = normalize(site.then_br)
+    elif move == "EXP_MERGE":
+        # exp(a)*exp(b) -> exp(a+b). Merges the first two exp factors
+        # (p == 0, the only param). Same rewrite as moves.apply_step.
+        exps = [f for f in site.factors
+                if isinstance(f, Call) and f.name == "exp"]
+        a, b = exps[0].args[0], exps[1].args[0]
+        merged = Call("exp", (norm_add((a, b)),))
+        rest = []
+        skipped = 0
+        for f in site.factors:
+            if isinstance(f, Call) and f.name == "exp" and skipped < 2:
+                skipped += 1
+            else:
+                rest.append(f)
+        new_factors = rest + [merged]
+        norm_sub = norm_mul(new_factors) if len(new_factors) > 1 else new_factors[0]
+    elif move == "EXP_SPLIT":
+        # exp(a+b) -> exp(a)*exp(b). Same rewrite as moves.apply_step.
+        norm_sub = norm_mul([Call("exp", (t,)) for t in site.args[0].terms])
+    elif move == "EXP_POW":
+        # (exp(a))^n -> exp(n*a). Same rewrite as moves.apply_step.
+        norm_sub = Call("exp", (norm_mul((_const(site.exp), site.base.args[0])),))
     else:
         raise ValueError(f"unknown move {move}")
     return replace_and_normalize(root, path, norm_sub)
