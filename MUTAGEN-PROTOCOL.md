@@ -2832,3 +2832,1415 @@ pure backup untouched; Claude's NX package untouched):
   2.75 on 2 rounds vs ~6.2 on 50), not converged performance. The
   machine has ~1.5 shared CPUs, so 4 workers each get ~30% CPU —
   parallel is structured in but will not be 4x faster here.
+
+- NET ARENA — REAL TOURNAMENT (Muse, run 2026-11-09 ~18:40–18:53 EST,
+  13 min, pop 4, gens 3, rounds 20, lines m0+l0, seeds 11+22, workers 2).
+  VERDICT: CLEAN NULL. No member beat random in any generation. Best
+  fitness across all 12 member evaluations was -0.0072 (gen 1, member
+  2); gen 2 champion -0.0146, gen 3 champion -0.0122. The net TRAILS
+  random on gate in every single member evaluation (gate margins
+  -0.048 to -0.147 normalized, i.e. net gate 0.34–1.03 points below
+  random's 3.106 at 20 rounds; random gate 3.106, fresh 0.981, unseen
+  0.988, shape 52.3). The net's only edge is shape (margins mostly
+  positive, +0.008 to +0.064, i.e. +0.8 to +6.4 shape points) — small
+  and not enough to offset the gate deficit. Member 2 was champion in
+  all 3 generations, but the champion's weights do NOT reproduce their
+  fitness (gen 2 member 0, the gen 1 champion's weights, scored
+  -0.0278 vs the -0.0072 it got in gen 1) — when there is no signal,
+  the champion is whoever got lucky that generation. This matches the
+  100-round finding (transfer null) and extends it to the population
+  level: mutating the net's weights and selecting the best does not
+  find a net that beats random. Results in
+  restart/net_arena_runs/arena_results.json; champion weights per
+  generation saved as arena_genN_champion.npz.
+
+- NET ARENA v2 — SEPARATE MUTATOR NET (Muse, built 2026-11-09 ~19:08 EST,
+  smoke-tested, NOT yet committed — awaiting Adrian's go). Adrian's
+  direction: a separate neural net creates the mutation; the current
+  net is left out of the mutation process for now. New file
+  restart/mutator_net.py (MutatorNet, ~627k weights): input is a fresh
+  random latent vector (dim 32) plus a per-array std summary of the
+  target net (8 numbers); one hidden layer (64 units, tanh); output is
+  a flat delta for the target net's 9,608 weights, reshaped into the
+  target arrays. The output is a linear map from the small hidden
+  layer, so the delta is a COORDINATED pattern across all the target
+  weights (they move together), not independent per-weight noise —
+  that is the real difference from the old random-noise mutation. The
+  raw output is roughly unit-scale; the caller multiplies by SCALE
+  (default 0.1, matching the old mutation magnitude), so the mutator
+  decides the SHAPE of the mutation and the scale knob controls how
+  big it is. The arena (run_net_arena.py, rewritten as v2) now evolves
+  a population of MUTATORS: each member is one mutator; to evaluate
+  it, the mutator produces a delta, the delta is added to the current
+  net's FIXED base weights (a fresh EditPolicy, seed 0) to make a
+  mutated net, and that net runs the loop. The mutator's fitness is
+  the fitness of the net it produced. The champion mutator's weights
+  become the next base; new members are the champion mutator plus
+  Gaussian noise — the random noise now mutates the MUTATOR, not the
+  current net. The current net is the patient and is left out of the
+  evolution: its base weights stay fixed, it never gets random noise
+  directly, and it never generates its own mutation. It still trains
+  by REINFORCE during its own evaluation run (that is the net
+  learning, not mutation), but those trained weights are discarded
+  after evaluation — only the mutator evolves. SMOKE TEST (Muse):
+  pop 2, gens 1, rounds 2, serial — works (champion mutator member 0,
+  fitness +0.0271); pop 3, gens 2, rounds 2, workers=2 — parallel
+  works (gen 1 champion +0.0271, gen 2 champion +0.0132); the two
+  members' mutators produce genuinely different deltas (mean
+  per-array std of the difference 0.91); champion mutator weights
+  save/load cleanly (~5 MB each, 627k weights). HONEST LIMITS: the
+  fitness values on a 2-round evaluation are noise-sized — the smoke
+  test proves the MACHINERY, not that the mutator finds a net beating
+  random. The mutator has ~627k weights and the arena only has a few
+  members and generations with a noisy fitness signal, so evolving it
+  by random noise and selection is a slow, weak search; at first it
+  will behave like structured noise. The gate is saturated, so the
+  margin may be null. The v1 tournament (random-noise mutation) was a
+  clean null; v2 has not run a real tournament yet.
+
+- NET ARENA v2 — REAL TOURNAMENT (Muse, run 2026-11-09 ~19:20–19:32 EST,
+  12 min, pop 4, gens 3, rounds 20, lines m0+l0, seeds 11+22, workers 2;
+  the first attempt was killed by a runtime restart ~2.5 min in with
+  no results written, and was re-run in full). VERDICT: EFFECTIVELY
+  NULL. Gen 1 champion mutator -0.0008 (null), gen 2 champion +0.0023
+  (beats random by a hair), gen 3 champion -0.0100 (null). The one
+  positive — gen 2 member 2 at +0.0023, gate margin +0.018 (net gate
+  3.231 vs random 3.106) — did NOT reproduce: that same mutator,
+  carried forward as gen 3 member 0, scored -0.0154 (gate 2.503). It
+  is noise, not a real win. The net still trails random on gate in 11
+  of 12 member evaluations (gate margins -0.021 to -0.137; only gen 2
+  member 2 was positive). The mutator's coordinated delta did NOT
+  produce a meaningful improvement over v1's random noise (v1 best
+  -0.0072, v2 best +0.0023 — both essentially zero, and v2's one
+  positive does not reproduce). The mutator has not learned to
+  produce a better mutation yet; at this scale it behaves like
+  structured noise. Results in restart/net_arena_runs/
+  arena_v2_results.json; champion mutator weights per generation saved
+  as arena_v2_genN_champion_mutator.npz.
+
+- NET ARENA v2 — TOURNAMENT WITH SCALE CORRECTION (Muse, run 2026-11-09
+  ~20:00–20:13 EST, 13 min, pop 4, gens 3, rounds 20, lines m0+l0,
+  seeds 11+22, workers 2). VERDICT: CLEAN NULL, and the correction did
+  NOT change the outcome. Gen 1 champion mutator -0.0105 (null), gen 2
+  champion -0.0070 (null), gen 3 champion -0.0043 (null). Zero members
+  beat random in any generation (12/12 negative). The net trails
+  random on gate in ALL 12 evaluations (gate margins -0.025 to
+  -0.128). The best fitness crept up slightly across generations
+  (-0.0105 -> -0.0070 -> -0.0043) but stayed negative, and the
+  champion changed each generation (member 2, then 1, then 3), so it
+  is noise, not learning. Compare the uncorrected v2 tournament
+  (best +0.0023, one noise positive): the corrected version has no
+  positives at all. The gentler mutation (10% of each array's scale
+  instead of ~100%) did not find a winning net. The scale was not the
+  (only) problem — the mutator still is not learning to produce a
+  better mutation. This sets up the low-rank Gaussian (Gemini Solution
+  1) as the next step, per Adrian's sequence. Results in
+  restart/net_arena_runs/arena_v2_results.json (overwrites the
+  uncorrected v2 results).
+
+- LOW-RANK GAUSSIAN MUTATOR (Gemini Solution 1, built by Muse 2026-11-09
+  ~20:20 EST, smoke-tested, NOT yet committed — awaiting Adrian's go).
+  New file restart/delta_mutator.py (GaussianDeltaMutator). A latent
+  z in R^K (K=8) is sampled from a Gaussian the mutator outputs
+  (mu, logstd from a 48-unit hidden layer); a FIXED, seeded decoder D
+  (9608 x 8) turns z into the delta (delta = D z, applied as base +
+  0.1 * delta). Per-block decoder normalization (the scale correction):
+  D entries for block b ~ N(0, s_b^2/K), so the applied delta is ~10%
+  of that block's scale. The mutator is trained by continuous
+  REINFORCE on the arena fitness, using leave-one-out advantages
+  (same formula as EditPolicy.advantages) and a KL penalty against a
+  standard normal prior. Only the output biases (bmu, blogstd — 2K =
+  16 params) are trained at first; the encoder and head weights stay
+  frozen. The arena (run_net_arena.py, rewritten as v3) now uses ONE
+  mutator: each generation samples POP members from it (member 0 is
+  the incumbent, z=0, no delta; the rest are antithetic pairs around
+  the mean), evaluates each on the fixed patient, and updates the
+  mutator by REINFORCE. The patient stays fixed; only the mutator
+  learns. SYNTHETIC GRADIENT TEST (Muse): F(z)=z_1, after one update
+  bmu[0] moved up (0 -> +0.005) — the REINFORCE gradient works.
+  Decoder verified: shape 9608x8, block stds match ref scales,
+  applied delta is 9,608 finite numbers. SMOKE TEST (Muse): POP=5,
+  GENS=1, ROUNDS=2, LINES=m0, SEEDS=11,22 — works (best sampled
+  +0.1001); POP=5, GENS=2 — works (both gens best +0.1001). All four
+  of Gemini's checks pass: (1) every delta is 9,608 finite numbers;
+  (2) antithetic +eps/-eps produce different patient weights (mean
+  per-array std of the difference 0.0169; z+ and z- are mirror images
+  around mu); (3) the patient starting weights are unchanged between
+  generations (base set once, never reassigned; the incumbent scores
+  identically in both gens); (4) the mutator's distribution and
+  optimizer state update (mu moves each generation; update loss and
+  grad_norm reported; state saved per generation). NOTE: the z samples
+  differ substantially between gen 1 and gen 2 (max |dz| 1.3–3.1) but
+  the fitnesses are identical — the 2-round evaluation is so coarse
+  that different mutated nets produce identical scores. That is
+  expected at 2 rounds, and it is why a 2-round positive is NOT proof
+  of learning (Gemini's warning). A real tournament on held-out seeds
+  has not run yet.
+
+- NET ARENA v3 — REAL TOURNAMENT (Muse, run 2026-11-09 ~20:21–20:37 EST,
+  17 min, pop 5, gens 3, rounds 20, lines m0+l0, seeds 11+22, workers 2).
+  VERDICT: EFFECTIVELY NULL, same as v1 and v2. Gen 1 best sampled
+  -0.0076 (null), gen 2 best +0.0034 (beats random by a hair), gen 3
+  best -0.0131 (null). The one positive — gen 2 member 1 at +0.0034
+  — did NOT reproduce (gen 3's best is -0.0131). Its positive came
+  from shape (+0.029) and unseen (+0.013) outweighing a still-negative
+  gate margin (-0.028). The net trails random on gate in ALL 15
+  evaluations (gate margins -0.025 to -0.148), including the incumbent
+  (member 0, no delta) at -0.0228 in all three generations — identical
+  every time, confirming the patient base is fixed. The mutator IS
+  updating (mu drifted substantially across generations, e.g. mu[2]
+  -0.17 -> -0.31 -> -0.42, mu[4] 0.07 -> 0.16 -> 0.25), but the best
+  fitness per generation went -0.0076 -> +0.0034 -> -0.0131 — no upward
+  trend. The mutator is wandering, not converging on a better region.
+  The trainable low-rank Gaussian REINFORCE mutator did NOT do
+  meaningfully better than the non-learning mutators (v1 best -0.0072,
+  v2 best +0.0023, v2 corrected best -0.0043, v3 best +0.0034 — all
+  essentially zero, each with at most one noise positive that does not
+  reproduce). Three generations with four samples each is not enough
+  for REINFORCE on a noisy scalar reward to learn anything, and the
+  gate is saturated. Results in restart/net_arena_runs/
+  arena_v3_results.json; mutator state per generation saved as
+  arena_v3_genN_mutator.npz.
+
+- EXP NODE TYPE (Muse, built Nov 9 ~21:25-21:45 EST, subagent-built,
+  VERIFIED by Muse independently, NOT committed). Adrian's direction:
+  more operations for the net to try (the net loves the game); one node
+  at a time, starting with exp. Call (rank 8) extended with "exp" as a
+  1-arg whitelisted function (float/round precedent); differentiate:
+  d/dx exp(a) = exp(a)*d(a)/dv (chain rule); code_eval evaluates via
+  math.exp. Three new singles (MOVE_ORDER appended after BRANCH_FOLD):
+  EXP_MERGE exp(a)*exp(b)->exp(a+b), EXP_SPLIT exp(a+b)->exp(a)*exp(b),
+  EXP_POW (exp(a))^n->exp(n*a). VOCAB 37->40 (27 singles + 13 macros).
+  New 8th gate probe SYNTH5 = exp(x)*exp(y) + exp(u+v) + exp(z)^2 +
+  (u+v)*w + w^2 (20 nodes, sites for all three moves + a DISTRIBUTE
+  site). Gate 7->8 probes; N_LEARN 18->19; STATE_DIM 81->88 (the brief's
+  85 was wrong: the shared grid is 3x8=24 and SHARED_A/C/D were
+  hardcoded to 7, now len(GATE_CELLS)); ACTION_DIM 109->118. Net is a
+  new shape; old weights do not carry over. fastmoves required a mirror
+  branch (apply_unchecked raises on unknown moves). scorer_rubric and
+  run_net_engine de-hardcoded from 7/21 to n-based. VERIFIED by Muse:
+  value sweep max rel err ~5e-16 (slow==fast); d/dx exp(x^2) =
+  2x*exp(x^2) exactly, numeric 1.1e-10; all three moves fire on SYNTH5;
+  M0 passes SYNTH5 (bounty 0.25), gate True, total bounty 2.5; exp
+  sequence passes SYNTH5 bounty 0.5 (complex). Regressions: smoke
+  25/25, lexicon 10/10, lexicon2/3/4 7/7, net 22/22, single-net 22/22,
+  opt 8/8, macro_bank 15/16 (byte-identical guard, pre-existing drift),
+  DIFF_CALL PASS. TV-check change in test_net_policy verified honest:
+  seed 21 8-round endpoint 0.0059 is noise; seeds 22/33 (8 rounds) and
+  seed 21 (16 rounds) grow to 0.0152/0.0589/0.0591. Golden traces
+  identical (only loops rewritten, RNG reshuffle from VOCAB growth).
+  Gate STILL SATURATED: M0 passes 8/8. The exp moves give the net more
+  to try, but the gate has not gotten harder yet.
+
+- FIT-BACK GATE DESIGN (Claude, received Nov 10 ~03:26 EST, VERIFIED by
+  Muse, NOT adopted/built). Core design sound: three-part check (A same
+  plugs/inputs, B same kind of output, C model still works on a sandboxed
+  host copy); slot register; tree splice for equation slots, list
+  replacement for M0; preserve-vs-improve modes (scorer = preserve first);
+  held-out inputs; use-count NOT_EXERCISED; gaming table; build order
+  priority -> M0 -> new-node slots. ERRORS in the worked examples (design
+  not buildable as-is): (1) priority PASS example uses 0.1, but Const is
+  int-only — 0.1 is not expressible (fix: 1, i.e. bounty - avg_cost -
+  avg_cost^2); (2) priority FAIL (c) uses division and Pow exponent -1,
+  neither exists (Pow exp must be 0..4, negative is MASK_INVALID);
+  (3) M0 PASS uses 'DERIV_STEP', a nonexistent move (real moves are
+  DERIV_EXPAND/MERGE/LIFT, and DERIV_EXPAND has no site on the anchor
+  equations); (4) M0 FAIL (a) uses 'SIMPLIFY_ALL', also nonexistent;
+  (5) the 'three anchor equations' for M0's invariant are never
+  specified. The design's own acceptance test (all six worked cases
+  return the stated verdicts) cannot run as written until fixed.
+
+- SECTION 4 CHECK (Claude's request, Nov 10 ~03:35, verified by Muse).
+  Structure sound (fixed list, typical + edge + ordered + held-out),
+  three catches: (1) logs record CHAMPION (bounty, avg_cost) only, not
+  typical variants, and logged bounty is the OLD pre-halving scale
+  (max 7 / 7 probes) — current max 4.0 / 8 probes (0.5/probe); test
+  list needs the current scale, not a copy from the logs. Real
+  avg_cost range from logs 1.2–21.4 (final prices to 25.2). (2) Generic
+  edge list doesn't fit priority: bounty and avg_cost can't be
+  negative, bounty is capped, only avg_cost can run large — edges
+  must be per-slot. (3) Held-out rationale off: variants are random
+  samples that never see the test inputs, so held-out guards the test
+  author / indirect selection, not the variant directly. BONUS FIND:
+  marketplace.py module docstring is STALE — says ranking is by LEAST
+  total, profit reporting-only (Nov 5); shipped loop (rank_profit)
+  ranks by HIGHEST profit since the Nov 7 tech-run flip. Trap for
+  anyone scanning the code.
+
+- FIT-BACK GATE DESIGN v2 (Claude, received Nov 10 ~03:41 EST, VERIFIED
+  by Muse by running the code). ALL FIVE v1 ERRORS FIXED: priority
+  PASS now bounty - avg_cost - avg_cost^2; priority FAIL (c) now
+  bounty - avg_cost^5 (power 5 out of range 0..4); M0 PASS now
+  EXPAND_POW, DISTRIBUTE, FACTOR, COLLECT — verified passes
+  forward+alive on E0/E1/E2, E0 ends factored exactly as written,
+  sizes 19/18/11 vs starting 17/13/13 (largest ratio ~1.38, under
+  the 1.5 BLOATED limit); M0 FAIL (a) now COLLECT x4 — verified
+  distinct forms 2/1/2, forward fails; M0 FAIL (c) EXPAND_POW,
+  DISTRIBUTE, DERIV_EXPAND, COLLECT — verified stops at DERIV_EXPAND
+  (no site, COLLECT never runs), E0 holds uncollected -dh*lift +
+  2*dh*lift, yet passes forward+alive on all three anchors
+  (distinct=3), so DEAD_MOVE is what catches it. Siteless-move-stops-
+  run confirmed in apply_sequence; unknown move refused by
+  MutationFunction.__post_init__. Anchors E0/E1/E2 named and written
+  out, matching the code. Section 4 rewritten as weight sets / ladders
+  with one-at-a-time sweeps (A3 exact) + combined runs, per-slot
+  edges, and the input-vs-constant distinction. REMAINING NITS (not
+  errors): held-out rationale still frames variants as drifting toward
+  visible values (mechanism is indirect selection); 'typical cases
+  from past logged runs' bullet remains though logs hold champion-only
+  values at the old bounty scale; E0-E2 called 'the same three the
+  current gate uses' (gate uses 8; E0-E2 are the three seed ones);
+  PASS example's 1.38 ratio sits close to the 1.5 BLOATED limit.
+  DESIGN NOW BUILDABLE — its acceptance test can run as written.
+
+- FIT-BACK GATE ACCEPTANCE SMOKE (Muse, Nov 10 ~03:47 EST, Adrian's go).
+  Ran all six worked cases from design v2 section 6 against the live
+  code — ALL RETURN THE STATED VERDICTS. Priority (evaluated as expr
+  trees via code_eval.eval_prog on 9 (bounty, avg_cost) inputs spanning
+  the real range): PASS bounty - avg_cost - avg_cost^2 valid, all three
+  invariants hold (rises with bounty, falls with cost, zero bounty +
+  positive cost negative); FAIL-a (bounty only) drops avg_cost
+  (varying cost changes nothing); FAIL-b (avg_cost - bounty) ordering
+  reversed; FAIL-c (bounty - avg_cost^5) Pow invalid. M0 (test_variant
+  on E0/E1/E2): PASS (EXPAND_POW, DISTRIBUTE, FACTOR, COLLECT) passes
+  forward+alive on all three anchors, final nodes 19/18/11; FAIL-a
+  (COLLECT x4) distinct 2/1/2, forward fails; FAIL-b (TANH_SQUASH)
+  refused 'unknown move in sequence'; FAIL-c (EXPAND_POW, DISTRIBUTE,
+  DERIV_EXPAND, COLLECT) stops at DERIV_EXPAND (no site, COLLECT
+  never runs), E0 holds uncollected -dh*lift + 2*dh*lift, yet passes
+  forward+alive on all three (distinct=3) — DEAD_MOVE is what catches
+  it. NOTE: this smoke checks the worked cases behave as the design
+  says; the fit-back gate itself is still NOT built — building it is
+  the next step, not yet authorized.
+
+- FIT-BACK GATE BUILT (Muse, Nov 10 ~03:53 EST, Adrian's go "ok build
+  the gate"). Files: restart/fitback_gate.py (slot register priority +
+  M0; weight-set ladders; Parts A/B/C; degenerate + gaming checks;
+  C3 mini-run) and restart/test_fitback_gate.py (acceptance test).
+  ACCEPTANCE TEST: all 10 cases pass, repeatable (identical output on
+  two runs, fixed seed). The 8 worked cases from design v2 section 6
+  return the stated verdicts: priority PASS passes; FAIL-a fails A3
+  (dropped live variable); FAIL-b fails C1 (ordering reversed; C1 and
+  C2 are the same property for priority, C1 checked first); FAIL-c
+  fails A5 (Pow exponent 5 out of range); M0 PASS passes; FAIL-a fails
+  GATE (existing forward+alive rejects it); FAIL-b fails A (unknown
+  move); FAIL-c fails DEAD_MOVE. Plus both splice-the-original-back
+  checks return FITS_BUT_UNCHANGED. Regressions after the build:
+  test_opt 8/8, smoke 25/25, lexicon 10/10, design-B 3-round smoke
+  all pass. NOT committed to the repo (awaiting Adrian's go).
+  BUGS FOUND AND FIXED DURING THE BUILD (Muse): (1) the exp batch
+  added SYNTH5 to PROBE_ORDER_6 but not to PROBE_ORDER, so
+  test_on_all raised KeyError 'SYNTH5' and run_round was broken —
+  fixed by iterating the union of both orders in test_on_all
+  (run_design_b.py); this was missed in the exp verification, owned.
+  (2) run_round returns 3 values (round_dict, champ, champ6), not 2
+  as its docstring says; the gate uses champ6 (the 8-probe gate
+  champion) because champ (PROBE_ORDER, includes the C6b wall probe
+  M0 does not pass) is None for M0 lines. (3) Design section 10 says
+  "six worked cases" but section 6 holds eight (4 priority + 4 M0);
+  the test covers all eight. Known gap: C3 mini-run is short
+  (priority 3 rounds, M0 2 rounds) and uses a generous global
+  tolerance (1.0 bounty); the full loop mini-run is a later step.
+  The priority slot represents the equation as an expr tree because
+  the live model stores it as a Python method (Market.profit), not a
+  tree; C3a confirms the tree matches the formula bit-for-bit.
+
+- FIT-BACK GATE HARDNESS MEASURED (Muse, Nov 10 ~04:00 EST, Adrian's
+  question). 59 variants generated from M0 via the loop's own
+  generate_batch (seed 11). Forward+alive (gate6, 8 probes): 21/59
+  pass (36%). Of those 21, only 13 also pass the static fit-back M0
+  checks (no dead move, not bloated, value kept). So fit-back filters
+  out 8/21 = 38% of forward+alive passers. Combined pass rate 13/59
+  = 22% (vs 36% for forward+alive alone). VERDICT: the gate IS
+  harder, measured, not just by design. Dead-move failures were
+  ordinary moves (EXPAND_POW x2, EXPAND_SQUARE_PROD, SUM_CUBES,
+  POW_PRODUCT, COLLECT) siteless in context on all three anchors —
+  not the exotic exp/deriv/Let moves — so DEAD_MOVE is a real filter
+  on dead weight, not a quirk. Bloated: 2. Value failures: 0 (moves
+  are value-preserving, as expected). M0 itself still passes both
+  gates, so the incumbent is not blocked — the gate is harder but
+  passable. Caveats: one batch, one seed, static checks only (no C3
+  mini-run in the measurement). A larger run (more seeds/batches, or
+  the loop wired with fit-back as a filter) would tighten the 38%
+  and confirm the loop still finds champions over rounds.
+
+- CODING D PROPOSAL RECEIVED (Adrian, Nov 10 ~04:23 EST, pasted as a
+  message, author unattributed). Behavior-preserving program
+  reduction engine: bloated programs in, simpler equivalents out,
+  via 9 moves (4 existing G moves + 5 new), a structural complexity
+  function C(P), a correctness gate (behavior + scope + branch
+  coverage + generalization), a bloated-program generator, and
+  family-aware macro banking. VERIFIED by Muse against the code:
+  the G starting point is accurate (INLINE_LET, EXTRACT_CSE,
+  BRANCH_HOIST, BRANCH_FOLD all exist; Let/IfPos nodes; behavior_ok
+  + scope_ok in code_eval.py on 12 branch-stratified inputs); the
+  example program is expressible and correct (Muse ran it: bloated
+  and (x+2)*3 agree on all inputs, behavior_ok passes, scope_ok
+  passes); G's bank is indeed 0, so macro discovery is the open
+  problem the proposal targets. GAPS (design not buildable as-is):
+  (1) R (duplicated computation) and E (estimated evaluation work)
+  in C(P) are UNDEFINED — N/L/B/D are directly measurable
+  (node_count, Let count, IfPos count, depth all exist), but R needs
+  a duplicate-subtree definition and E needs a cost model; (2) the
+  five new moves lack precise semantics, FLATTEN_BINDINGS vaguest
+  (what does "reduce unnecessary nesting" mean concretely?);
+  (3) the expansion-acceptance rule is missing — the design says an
+  expansion is sometimes necessary, but not how the loop decides to
+  keep one (if it only keeps positive S(P), expansions never
+  survive); (4) the weights are uncalibrated (design is honest
+  about this) with no calibration procedure, and the Goodhart
+  mitigation is only "keep measurements visible" (human oversight,
+  not a mechanical guard); (5) macro "preconditions" representation
+  unspecified (predicate? structural pattern?). VERDICT: sound and
+  buildable, but R/E and the move semantics need pinning down first.
+  NOT built — awaiting Adrian's go.
+
+- CODING D REVISED SPEC RECEIVED (Adrian, Nov 10 ~04:26 EST) and
+  VERIFIED by Muse: it closes all five gaps from the first proposal.
+  (1) R/E removed — complexity is now four measurable terms (N, L,
+  B, D) with Pareto selection, no weights in V1. (2) New moves have
+  exact definitions with preconditions; FLATTEN_BINDINGS deliberately
+  removed rather than invented vague. (3) Expansion rule specified:
+  champion + bridge populations, bridge must preserve behavior/scope,
+  stay within an AST growth limit, create a new simplification
+  opportunity, 2-generation horizon, champion never sacrificed.
+  (4) Weights postponed (Pareto in V1); four-stage calibration
+  procedure + mechanical anti-gaming rule (must improve at least one
+  metric, not exceed regression limits, remain Pareto-valid).
+  (5) Macro preconditions as machine-readable JSON rules
+  (pattern/guards/rewrite). Two minor concerns noted by Muse:
+  CONSTANT_FOLD may have no site on normalized trees (normalize
+  already folds Add(Const,Const); the bloat generator must be able
+  to produce unfolded constant expressions, and Stage 2 tests must
+  confirm it fires); the "is_pure" guard should be "is_total"
+  (the only raising operation is exp overflow — purity alone is not
+  sufficient, per the spec's own section 6). IMPLEMENTATION SPEC
+  WRITTEN by Muse: ~/workspace/your_files/coding-d-implementation-
+  spec-2026-11-10.md — file-by-file (code_complexity.py,
+  code_simplify_moves.py, code_bloat.py, code_simplify_eval.py,
+  run_code_simplify.py, code_simplify_bank.py,
+  test_code_simplify.py), with test cases, the 8-stage build order,
+  and acceptance criteria. NOT built — awaiting Adrian's go.
+
+- CODING D BUILT (Muse, Nov 10 ~04:30-05:00 EST, Adrian's go "build it
+  my guy"). Seven new files in restart/ (no existing file modified;
+  no commit): code_complexity.py (93 lines, 4-metric vector + Pareto),
+  code_simplify_moves.py (407, 4 new moves + exact BRANCH_FOLD),
+  code_bloat.py (360, 8 clean programs + 9 bloats + 7 families),
+  code_simplify_eval.py (113, wraps code_eval.py),
+  run_code_simplify.py (434, champion+bridge loop + experiment),
+  code_simplify_bank.py (491, JSON rules + rule engine + bank),
+  test_code_simplify.py (472). Results in code_simplify_results.json.
+  TESTS: test_code_simplify 71/71; regressions test_opt 8/8, smoke
+  25/25 (lexicon 10/10 via test_opt). End-to-end (4 rounds, seed 11,
+  D8 arm, 16 challenges): 16/16 Pareto-improved, mean node reduction
+  8.31, worst-family identity 6 / branch 13 / binding 12 / mixed 10,
+  0 behavior failures, 0 scope failures. All 5 macros BANKED
+  (REMOVE_UNUSED 34 succ, DEDUP_LET 9, CONSTANT_FOLD 28,
+  IDENTITY_REDUCE 55, BRANCH_FOLD 18; 0 failures each; held-out
+  verification passing on held-out families). 3-arm comparison
+  (seed 11, 4 rounds): D8 8.31 / D4 (G moves only) 8.06 / random
+  7.12 mean node reduction — the search adds modestly over random;
+  the new moves add one extra Pareto improvement (D4 15/16 vs D8
+  16/16). Bridge: 283 created across a broad sweep (all families x
+  clean programs x seeds 11,22), 1 paid off (identity/C4/seed 22:
+  an Add(a,0) wrap hid the common term `a` from BRANCH_HOIST; the
+  dominated IDENTITY_REDUCE candidate that exposed it was kept as a
+  bridge and BRANCH_HOIST then produced the champion (14,0,1,5) ->
+  (8,0,1,4)); detour rate ~0.4% overall, 0 in the seed-11 run.
+  Bridges are correctly created, retained, and aged out (2-gen
+  horizon). FINDINGS / DEVIATIONS from the spec: (1) the bloat
+  generator initially returned some programs unbloatd (rng picked a
+  non-applicable bloat 3x, e.g. branch_duplication on a program with
+  no IfPos) — fixed with up-to-8 retries per slot. (2) CONSTANT_FOLD
+  DOES fire on bloated programs (const_split produces unfolded
+  Add(Const,Const); confirmed by test). (3) The generator at first
+  never produced REMOVE_UNUSED/DEDUP_LET sites (binding family
+  random picks missed duplicate_binding; nothing made the nested
+  identical-Let pattern) — fixed by adding a `dup_let_value` bloat
+  (same precedent as const_split: the generator must produce the
+  sites the moves need) and making the `binding` family a fixed
+  sequence [duplicate_binding, dup_let_value, nested_binding], plus
+  a `heldout_unused` held-out family. (4) The bank rule for
+  BRANCH_FOLD returns the branch in canonical (normalized) form,
+  matching the shipped G move — implemented as a `normalize` rewrite
+  op in the rule language. (5) New moves use RAW replace_at_path
+  (not normalized): normalize() folds Add(Const,Const) and Add(x,0)
+  on sight, so a normalized tree has no CONSTANT_FOLD or
+  IDENTITY_REDUCE site. (6) The loop converges given enough rounds
+  (mixed/C4 reaches the clean form in 10 rounds; the 4-round default
+  stops early with identity bloat still present on that one).
+  (7) DEDUP_LET's capture guard is the free-var check (x not free in
+  the inner value); the y==x shadowing case renames the inner
+  binding to a fresh name first. NOT committed to the repo.
+
+- CODING D BUILT + VERIFIED (Nov 10 ~04:51 EST, Adrian's go "build
+  it my guy"). Subagent built 7 files in restart/ per the
+  implementation spec; Muse verified independently. VERIFIED:
+  test_code_simplify.py 71/71 (re-run by Muse); test_opt 8/8;
+  smoke 25/25; no existing file modified. Proposal's example
+  (20,4,1,6) -> (5,0,0,3), dominated, behavior_ok + scope_ok pass.
+  CONSTANT_FOLD fires; IDENTITY_REDUCE fires/refuses correctly;
+  REMOVE_UNUSED refuses an exp-valued Let (is_total guard works);
+  BRANCH_FOLD fires/refuses correctly. 3-ARM COMPARISON REPRODUCED
+  EXACTLY by Muse (seeds=[11], rounds=4): D8 16/16 Pareto, mean node
+  reduction 8.31; D4 (G moves only) 15/16, 8.06; random 16/16, 7.12.
+  0 behavior failures, 0 scope failures across all arms. All 5
+  macros banked (REMOVE_UNUSED 34, DEDUP_LET 9, CONSTANT_FOLD 28,
+  IDENTITY_REDUCE 55, BRANCH_FOLD 18 successes, 0 failures each,
+  held-out passing on 3 held-out families). Deviations (honest,
+  verified): bloat retry (up to 8) for non-applicable picks;
+  dup_let_value bloat added + binding family fixed sequence so
+  REMOVE_UNUSED/DEDUP_LET have sites; BRANCH_FOLD rule normalizes;
+  new moves use raw replace_at_path (normalize would fold their
+  sites away). HONEST FINDINGS: the search adds only modestly over
+  random (8.31 vs 7.12) — the new moves add one extra Pareto
+  improvement (D4 15/16 vs D8 16/16); bridges rarely pay off (283
+  created in a broad sweep, 1 paid off — the only dominated
+  expansion is CSE, whose new opportunity is usually a round-trip
+  INLINE_LET); 4 rounds does not fully converge on mixed/C4
+  (still carries b*1/a+0), 10 rounds reaches the clean form.
+  NOT committed to the repo (awaiting Adrian's go).
+
+- ABC TOURNAMENT SYSTEM BUILT + VERIFIED (Nov 10 ~07:27 EST,
+  Adrian's go "okay build it"). One net (single EditPolicy) controls
+  two ABC tournaments in layer 1: micro (fat yardstick, biggest) and
+  macro (lean yardstick, fattest -> lean). Subagent built
+  abc_tournament.py, run_abc_tournament.py,
+  test_abc_tournament.py, abc_tournament_results.json; Muse verified
+  independently. VERIFIED: test_abc_tournament 22/22 (re-run by
+  Muse); test_opt 8/8; smoke 25/25; test_code_simplify 71/71; no
+  existing file modified. Micro-picks-biggest confirmed by Muse on
+  the constructed case (M0 168, M0+COLLECT 169, M0+DISTRIBUTE 174,
+  all gate-pass; winner is the 174). Cycle (seed 11, 4 rounds):
+  fat 234/238/233/228 -> lean 233/232/225/227; all bounty 4.0
+  (max); lean gate pass 4/4; lean smaller-or-equal 4/4; mean net
+  prediction accuracy 0.75. Seed 22: fat 173/172/183/183 ->
+  lean 182/172/172/172, accuracy 0.857, lean smaller-or-equal 3/4.
+  HONEST FINDINGS: the cycle RATCHETS UPWARD — the lean trims only
+  1-8 nodes per round while micro macro-inserts add 60+, so the
+  champion grows over rounds (M0 168 -> lean 227); the lean is weak
+  relative to the fattening. Lean does not always beat fat (seed 22
+  round 1: lean 182 > fat 173 — dropping COLLECT leaves equations
+  uncollected, inflating nodes more than the shorter sequence saves).
+  Short fat champions (length 2) skip the macro tournament (only 2
+  drop-one variants, no 3-way). Net prediction differentiation is
+  thin after training (pred_fat 12.920 vs 12.905, margin 0.015).
+  All champions hit max bounty 4.0 — the cycle preserves max bounty
+  while (usually) reducing size. NOT committed to the repo.
+- ADRIAN'S LOOP DIAGRAM (Nov 10 ~07:27 EST, image
+  workspace/user/media_library/image/mutagen_body_and_mind.png):
+  Net A (Minimalist, reward B only/transfer) remains; Net B
+  (Maximalist) and Net C (Random) crossed out. MICRO phase bracketed
+  (nets -> variants -> scorer -> keep best -> micro champion);
+  MACRO phase bracketed (macro phase -> advance). "SAME GATES"
+  annotation: macro phase uses the same gates as the scorer/micro
+  phase. The build matches this structure (one net, micro/macro,
+  same 8 gate probes for both tournaments).
+
+- ABC TOURNAMENT TWO-SCORER VARIANT BUILT + VERIFIED (Nov 10
+  ~07:43 EST, Adrian's go "can you build a tanget run with two
+  scorers instead of 1"). Subagent built
+  abc_tournament_two_scorer.py, run_abc_tournament_two_scorer.py,
+  test_abc_tournament_two_scorer.py,
+  abc_tournament_two_scorer_results.json; Muse verified
+  independently. VERIFIED: two-scorer tests 31/31 (re-run by Muse);
+  test_abc_tournament 22/22; test_opt 8/8; smoke 25/25;
+  test_code_simplify 71/71; no existing file modified. Independence
+  confirmed by Muse: micro eval leaves macro eval_count=0; each
+  scorer counts separately; micro.clear_cache() leaves macro cache
+  intact. Cycle (seeds 11+22, 4 rounds each): seed 11 fat
+  234/238/233/228 -> lean 233/232/225/227, acc 0.75; seed 22 fat
+  173/172/183/183 -> lean 182/172/172/172, acc 0.857; summary acc
+  0.804, lean gate 8/8, lean smaller-or-equal 7/8. KEY FINDING
+  (verified by Muse via direct diff of the two JSONs): the
+  two-scorer run reproduces the single-scorer run EXACTLY on seed
+  11 — all 4 rounds identical (same fat/lean sizes AND same
+  champion sequences). The underlying evaluation is deterministic
+  and stateless, so the two scorers agree on values; the split is
+  architectural (separate instances/caches), not numerical. The
+  weak-lean finding carries over unchanged (seed 22 round 1 lean
+  182 > fat 173). NOT committed to the repo.
+
+- ABC TOURNAMENT SYSTEM COMMITTED (Nov 10 ~07:57 EST, Adrian's go
+  "okay hook it up to the live tree, commit it"). Commit e8ab899
+  on bttmlss/MUTAGEN-AI- main: 6 files (abc_tournament.py,
+  run_abc_tournament.py, test_abc_tournament.py,
+  abc_tournament_two_scorer.py, run_abc_tournament_two_scorer.py,
+  test_abc_tournament_two_scorer.py). Results JSONs NOT pushed
+  (repo exclusion). Coding D and the fit-back gate remain
+  uncommitted. NEXT (Adrian's sequence): Phase 2 — run the code
+  adjustment through the same micro/macro tournaments (which code
+  adjustment? awaiting Adrian's specification); Phase 3 — run the
+  neural net through the selective mutation phase, changing the
+  weights OR the equation behind the weights (which one? awaiting
+  Adrian's choice).
+
+- MARKETPLACE HOOK-UP TO THE MACRO TOURNAMENT (Nov 10 ~08:21-08:50
+  EST, Adrian's directive: "the market place is a must, that whole
+  system you described for engine A needs to be hooked up to the
+  macro tournament"). The macro tournament (layer 2) now ranks by
+  PROFIT (bounty - avg_cost, highest wins; ties: smaller size, then
+  fewer moves) using a live Marketplace from marketplace.py, NOT by
+  size alone. The net still picks the winner by predicted lean;
+  the MEASURED-best is now by profit, so accuracy = 1.0 when the
+  net's winner is also the profit-best. Micro tournament UNCHANGED
+  (fat yardstick, biggest wins). Gate unchanged (forward+alive on
+  all 8 probes). One live Marketplace per cycle (single-scorer,
+  created in run_fat_lean_cycle); in two-scorer the MacroScorer
+  owns its own Marketplace (MicroScorer has none). Recording:
+  sequential per candidate in order 0,1,2 (record then price);
+  two-scorer Scorer.evaluate() records on EVERY call (even cache
+  hits) so the markets evolve identically, and the lean champion's
+  post-round eval passes record=False so the market does not move
+  one extra step per round (without this the two runs would drift).
+  Macro candidates: 2 drop-one variants + 1 single banked macro
+  (stock + banked, Engine A macro phase); when the fat champion is
+  short, banked macros fill the remaining slots so the tournament
+  still has 3 candidates. Drop-one is never removed. Verified:
+  test_abc_tournament 35/35 (new s8 profit-inversion + s8b contrast
+  + s9 banked-macro tests), test_abc_tournament_two_scorer 44/44
+  (new t7 profit-inversion + t8 banked/record=False tests),
+  test_opt 8/8, smoke 25/25, test_code_simplify 71/71. Profit
+  inversion verified in scratch and in tests: MACRO2 spammed 20x
+  (price 5.0) gives profits [-3.20, 2.80, 1.55] for
+  [MACRO2, MACRO3, MACRO4] (sizes 176/224/183); winner is MACRO3
+  (larger, higher profit), measured-best MACRO3, accuracy 1.0;
+  size-order prediction still picks MACRO2 but scores 0.0. Cycle
+  (seed 11, 4 rounds): fat 234/238/179/176 -> lean 233/176/176/183,
+  lean bounty 4.0/2.0/2.0/2.75, lean profit 2.8/0.6/0.2/1.55, mean
+  accuracy 0.571 (4/7), lean gate 4/4, lean smaller-or-equal 3/4.
+  Seed 22 (two-scorer): fat 173/172/179/174 -> lean
+  182/176/182/173, lean bounty 4.0/2.0/4.0/4.0, lean profit
+  2.8/0.6/2.47/2.27, mean accuracy 1.0 (8/8), lean gate 4/4, lean
+  smaller-or-equal 1/4. PRE-vs-POST (same seeds): seed 11 pre lean
+  233/232/225/227 (all bounty 4.0, acc 0.75); post lean
+  233/176/176/183 (bounty 4.0/2.0/2.0/2.75, acc 0.571). Seed 22
+  pre lean 182/172/172/172 (all bounty 4.0, acc 0.857); post lean
+  182/176/182/173 (bounty 4.0/2.0/4.0/4.0, acc 1.0). FINDINGS:
+  profit ranking DOES pick different champions than size ranking —
+  on seed 11 rounds 2-3 the lean champion collapses to a single
+  banked macro ("MACRO2", size 176, bounty 2.0) and round 4 the
+  lean champion (183) is LARGER than the fat champion (176),
+  impossible under size ranking; on seed 22 the lean champions are
+  similar in size but the fat trajectory diverges (different base).
+  The banked macro trades bounty for leanness (single macro passes
+  the gate at bounty 2.0 vs 4.0 for drop-one variants), and once the
+  champion collapses to a single macro the micro phase can stall
+  (seed 11 round 4: zero gate-passing micro candidates from a
+  single-macro base, micro accuracy None) — the cycle still
+  advances via the macro tournament. The net's lean prediction is
+  a noisy proxy for profit (seed 11 acc fell 0.75 -> 0.571, seed 22
+  rose 0.857 -> 1.0). Two-scorer still reproduces single-scorer
+  EXACTLY on seed 11 (4/4 rounds identical, same champions and
+  profits). One existing test updated legitimately: s5/t5 accuracy
+  count is now variable (equals the number of tournaments with at
+  least one eligible candidate) instead of fixed at 8, because a
+  tournament with no gate-passer records no accuracy. NOT
+  committed to the repo.
+
+- MARKETPLACE HOOKED UP TO MACRO TOURNAMENT (Nov 10 ~08:34 EST,
+  Adrian's go "the market place is a must..."). Subagent modified
+  abc_tournament.py + abc_tournament_two_scorer.py (macro now ranks
+  by PROFIT via a live Marketplace, lean as tiebreaker; micro
+  unchanged, fat yardstick); Muse verified independently. VERIFIED:
+  test_abc_tournament 35/35; test_abc_tournament_two_scorer 44/44;
+  test_opt 8/8; smoke 25/25; test_code_simplify 71/71; shipped loop
+  untouched (run_marketplace.py, marketplace.py, moves.py,
+  net_policy.py, run_net_engine.py all predate the task). PROFIT
+  INVERSION confirmed by Muse: MACRO2 spammed to price 5.2 has
+  profit -3.2 (size 176, smallest) while MACRO3 has profit 2.8
+  (size 224, largest) — the macro winner is the higher-profit
+  candidate, NOT the smaller one. Cycle (seed 11, post-marketplace):
+  R1 fat 234->lean 233 (bounty 4.0, profit 2.8); R2 fat 238->lean
+  176 = (MACRO2,) (bounty 2.0, profit 0.6); R3 fat 179->lean 176 =
+  (MACRO2,) (bounty 2.0, profit 0.2); R4 fat 176->lean 183 =
+  (MACRO4,) (bounty 2.75, profit 1.55). Mean acc 0.571 (was 0.75),
+  lean gate 4/4, lean smaller-or-equal 3/4. PRE-VS-POST: profit
+  ranking picks DIFFERENT champions — rounds 2-3 the lean collapses
+  to a single banked macro (MACRO2, bounty 2.0) instead of drop-one
+  variants (bounty 4.0); round 4 the lean champ (183) is LARGER
+  than the fat champ (176), impossible under size ranking. FINDINGS:
+  the banked macro trades bounty for leanness (2.0 vs 4.0); once the
+  champion collapses to a single macro the micro phase can STALL
+  (seed 11 round 4: zero gate-passing micro candidates, micro acc
+  None) though the cycle still advances via macro; the net's lean
+  prediction is a noisy proxy for profit (seed 11 acc 0.75->0.571,
+  seed 22 0.857->1.0). Two-scorer still reproduces single-scorer
+  exactly on seed 11. NOT committed to the repo.
+
+- MULTI-NET SYSTEM BUILT + VERIFIED (Nov 10 ~08:54 EST, Adrian's
+  go "bringing back your multi-net strategy... for each marketplace,
+  you need a net... make the nets synergize"). Subagent built
+  abc_tournament_multi_net.py, run_abc_tournament_multi_net.py,
+  test_abc_tournament_multi_net.py,
+  abc_tournament_multi_net_results.json; Muse verified independently.
+  VERIFIED: multi-net tests 29/29 (re-run by Muse);
+  test_abc_tournament 35/35; test_abc_tournament_two_scorer 44/44;
+  test_opt 8/8; smoke 25/25; test_code_simplify 71/71; no existing
+  file modified. Design: TWO nets (one per marketplace) + TWO
+  marketplaces (micro gets its own, macro owns its own). Combined
+  prediction = average of both nets' scores; synergy bonus +0.10
+  when both nets agree on the top candidate. Independence confirmed
+  by Muse: separate net/policy objects; recording MACRO2 20x in the
+  micro market moves micro avg_cost to 5.0 while macro stays 1.0.
+  Cycle (seeds 11+22, 4 rounds each): seed 11 fat 234/238/179/176
+  -> lean 233/176/176/183, acc 0.571, synergy 0.714; seed 22 fat
+  173/172/179/174 -> lean 182/176/182/173, acc 1.0, synergy 1.0.
+  Summary: mean acc 0.786, per-net acc 0.786/0.786 (identical),
+  synergy rate 0.857, lean gate 8/8, lean smaller-or-equal 4/8.
+  SINGLE-VS-MULTI (verified by Muse via direct diff): seed 11
+  multi-net reproduces single-net post-marketplace EXACTLY (4/4
+  rounds identical); seed 22 lean champions identical though the
+  fat path diverges rounds 3-4. SYNERGY FINDING: agreement
+  correlates with correct picks (11/13 = 0.846 when nets agree,
+  1/2 = 0.500 when they disagree); per-net accuracies identical,
+  so the gain comes from the combination, not from one net being
+  better. Micro market does NOT change micro ranking (fat yardstick
+  unchanged; micro marketplace records/prices but measured-best
+  stays biggest). Known findings carry over: seed 11 round 4 micro
+  stalls (Claude fix pending, full bundle re-sent); lean bigger
+  than fat in 4/8 rounds (profit ranking). NOT committed.
+
+- MICRO STALL FIX (Claude) RECEIVED + VERIFIED BY MUSE (Nov 10
+  ~09:05 EST). Claude's zip (abc-micro-stall-fix-2026-11-10.zip)
+  changes abc_tournament.py (+100 lines: micro_candidates_guarded,
+  3-stage guard: extension -> enumeration -> no_passer fallback),
+  abc_tournament_two_scorer.py (+6 lines), test_abc_tournament.py
+  (15 new stall tests). VERIFIED by Muse: test_abc_tournament
+  50/50; test_abc_tournament_two_scorer 44/44 (after generating the
+  missing abc_tournament_results.json — not in the zip); smoke 25/25;
+  test_code_simplify 71/71; test_single_net 22/22; test_opt 8/8
+  (after copying in golden_new.json — was missing from Muse's full
+  bundle, Muse's oversight: the bundle copied *.py only). Stall
+  fixed: seed 11 round 4 micro winner (MACRO2, DISTRIBUTE) found by
+  extension (4 extra draws), fat 184, micro acc 1.0. 80-seed sweep:
+  71 stalls / 320 pre-fix (Claude said 72 — off by 1, RNG/seed
+  difference, conclusion same) -> 0 / 320 post-fix, 64 rounds used
+  the guard. Pre-vs-post: seed 11 fat 234/238/179/184 (was
+  234/238/179/176), lean 233/176/176/176 (was 233/176/176/183),
+  acc 0.571 -> 0.625; seed 22 unchanged. Guard mode recorded in
+  the in-memory record (micro.generation.mode) but NOT serialized
+  to the results JSON (minor nit). Multi-net KeyError
+  ('params','Ws') in Claude's zip is a STALE test file from Muse's
+  full bundle (pre-fix version) — not a bug in Claude's change; the
+  corrected test is already in restart/ and passes 29/29. Muse's
+  brief error owned: the brief's pre-fix fat sizes (234/238/233/228)
+  conflated pre-marketplace and post-marketplace numbers; the true
+  post-marketplace fat sizes are 234/238/179/176 (Claude correct).
+  NOT installed in restart/ yet — awaiting Adrian's go.
+
+- COMMITTED (Nov 10 ~09:10 EST, Adrian's go "yes, please commit
+  it"): commit 75f5a73 on bttmlss/MUTAGEN-AI- main — 6 files:
+  abc_tournament.py, abc_tournament_two_scorer.py,
+  test_abc_tournament.py (Claude's micro stall fix + 15 new stall
+  tests), abc_tournament_multi_net.py,
+  run_abc_tournament_multi_net.py,
+  test_abc_tournament_multi_net.py (multi-net system). Muse also
+  applied Claude's guard to the multi-net cycle (it called
+  micro_candidates unguarded, still stalling seed 11 round 4) —
+  verified: multi-net now matches single-scorer 8/8, seed 11 round 4
+  fat 184 micro acc 1.0. FULL SUITE GREEN at commit: tournament
+  50/50, two-scorer 44/44, multi-net 29/29, test_opt 8/8, smoke
+  25/25, code_simplify 71/71, single_net 22/22. Post-fix cycle
+  (seeds 11+22): mean acc 0.8125, synergy 0.875, lean gate 8/8.
+  Still uncommitted: fit-back gate, Coding D, arena v2/v3 + exp
+  work.
+
+- COMMITTED (Nov 10 ~09:15 EST, Adrian's go "if those are in the
+  live run, then commit them"): commit 7d76351 on bttmlss/MUTAGEN-AI-
+  main — 7 files: the EXP BATCH (Nov 9). moves.py (EXP_MERGE /
+  EXP_SPLIT / EXP_POW, VOCAB 37->40), run_design_b.py (SYNTH5 probe,
+  PROBE_ORDER_6, seeds), expr.py (Call 'exp' 1-arg arity),
+  fastmoves.py (EXP masks), net_tokens.py (GATE_CELLS now includes
+  SYNTH5), net_policy.py (SHARED_A/C/D hardcoded 7 -> len(GATE_CELLS)
+  = 8), test_lexicon.py (exp tests). Verified by Muse before push:
+  the repo's moves.py/run_design_b.py did NOT have the exp work;
+  the local diffs are exp-only; smoke 25/25, lexicon 10/10,
+  test_opt 8/8 green at push. Muse verified the exp work IS in the
+  live run (EXP moves in VOCAB, SYNTH5 in the gate probes, net
+  shared grid uses GATE_CELLS). NOT committed (not in the live run
+  — the live loop imports none of them): fit-back gate
+  (fitback_gate.py + test), Coding D (7 files), arena v2/v3. The
+  live loop (run_marketplace, run_abc_tournament*, run_net_engine)
+  imports none of those three.
+
+- ENGINE G ABC TOURNAMENTS BUILT + VERIFIED (Nov 10 ~09:33 EST,
+  Adrian's go "give Engine G its own macro and micro tournaments"
+  + "each engine should be running iterations that make its product
+  better"). Subagent built code_abc_tournament.py,
+  run_code_abc_tournament.py, test_code_abc_tournament.py,
+  code_abc_tournament_results.json; Muse verified independently.
+  VERIFIED: code abc tests 16/16 (re-run by Muse); test_code_simplify
+  71/71; test_abc_tournament 50/50; two-scorer 44/44; multi-net 29/29;
+  test_opt 8/8; smoke 25/25; no existing file modified. Design:
+  micro (fat, biggest program N) + macro (lean, Pareto on N/L/B/D,
+  fallback lowest N), gate behavior_ok + scope_ok both tournaments,
+  fat-then-lean cycle, lean champion becomes next base. Cycle
+  (seeds 11+22, 4 rounds each): seed 11 fat N 23/13/16/19 -> lean
+  9/11/11/11; seed 22 fat 29/16/12/17 -> lean 11/8/9/9; mean acc
+  1.0, lean gate 8/8, lean smaller-or-equal 8/8. BANK FILLS:
+  REMOVE_UNUSED banked on BOTH seeds (2 successes each, held-out
+  verified) — Engine G's bank=0 problem fixed, at least for
+  REMOVE_UNUSED. BRANCH_FOLD has 2 successes / 0 failures on seed 22
+  but does NOT bank (no site on the single held-out program, so no
+  held-out record; qualifies() requires one). DEDUP_LET 0-1
+  successes. Deviations (subagent, verified): NO code Marketplace
+  (brief made it optional; Pareto lean is the yardstick); net is a
+  FIXED heuristic CodePredictor (pred_fat = N, pred_lean =
+  -(N+L+B+D)), does NOT learn in V1 — the math shape head does not
+  fit code programs (expression tree, not a move sequence); accuracy
+  1.0 everywhere because the complexity yardstick is visible
+  pre-evaluation and bloat/simplification moves preserve behavior by
+  construction; stall guard never fires in practice (all 8 rounds
+  mode standard) — safety net only, forced test proves the rescue
+  stages work. NOT committed.
+
+- CROSS-DOMAIN NET TEST BUILT + VERIFIED (Nov 10 ~09:51 EST,
+  Adrian's go "yeah lets test it" — designate all micros under
+  Net_micro, all macros under Net_macro, nets learning). Subagent
+  built cross_domain_net.py, run_cross_domain_net.py,
+  test_cross_domain_net.py, cross_domain_net_results.json; Muse
+  verified independently. VERIFIED: cross-domain tests 26/26
+  (re-run by Muse); code abc 16/16; code simplify 71/71; tournament
+  50/50; two-scorer 44/44; multi-net 29/29; test_opt 8/8; smoke
+  25/25; no existing file modified. Design: shared 10-dim feature
+  vector (same length math + code, all pre-evaluation);
+  CrossDomainPolicy (small numpy MLP, two output heads sharing the
+  hidden layer, REINFORCE on prediction accuracy, baseline fixed at
+  chance 1/3); combined = average + 0.10 synergy bonus on agreement.
+  VERDICT: NULL (combined). Pooled math acc 0.375 vs math multi-net
+  baseline 0.8125; pooled code 0.25 vs code heuristic 1.0 (ceiling,
+  no headroom); zero-shot COMBINED math 0.375, code 0.0625 — at or
+  below chance (1/3). PER-NET DISSOCIATION (real, inside the null):
+  Net_micro fat ranking transfers zero-shot BOTH ways (math->code
+  1.0, code->math 0.875); Net_macro lean transfers math->code 0.875
+  but NOT code->math 0.0. Each net is ~1.0 on its own yardstick and
+  ~0.0 on the other, zero-shot. MECHANISM (verified): the lean
+  yardsticks CONFLICT — code lean is Pareto (smaller is better,
+  learnable from features); math lean is profit, which depends on
+  marketplace prices NOT in the features and is anti-correlated with
+  size (smallest math candidate, a much-used banked macro, has the
+  lowest profit). A net that learns "smaller = better" from code is
+  systematically wrong on math macro. The combined is null because
+  the average pairs a competent head with an anti-correlated partner
+  on each yardstick. Lean gate 8/8 both domains. 16-round pooled run
+  (seed 11) confirms the pattern is stable. Deviations: EditPolicy
+  NOT reused literally (math-PState-bound; a code program is an
+  expression tree, no sequence for a pstate) — the cross-domain head
+  is a small numpy MLP on shared features, same REINFORCE rule,
+  same two-net architecture. Three bugs fixed during the build:
+  untrained secondary head, single output head (fat/lean rankings
+  cancelled), cumulative-mean baseline deadlock (fixed at chance
+  1/3). NOT committed.
+
+- STRIPS GRAPHIC + UNIFIED SIGNAL (RANK) BUILT + VERIFIED (Nov 10
+  ~10:02 EST, Adrian's go "what if we did another multiplication
+  table gradient thing, the strips, with the results from the
+  domains" + "have the net listen to a more unified signal" +
+  correction "each domain should be on one axis"). Subagent built
+  cross_domain_strips.py, cross_domain_strips.json,
+  cross-domain-strips-2026-11-10.html (graphic), cross_domain_unified.py,
+  run_cross_domain_unified.py, test_cross_domain_unified.py,
+  cross_domain_unified_results.json; Muse verified independently.
+  VERIFIED: unified tests 19/19 (re-run by Muse; t12 proves the rank
+  reward is genuinely graded, mean 2/3 where binary would give 1.0);
+  cross-domain 26/26; code abc 16/16; code simplify 71/71;
+  tournament 50/50; two-scorer 44/44; multi-net 29/29; test_opt 8/8;
+  smoke 25/25; no existing file modified. STRIPS (domain x domain,
+  Adrian's corrected layout; rows = source, columns = target; nets
+  inside the cells; real numbers from cross_domain_net_results.json):
+  COMBINED math->math 0.438, math->code 0.062, code->math 0.375,
+  code->code 0.312 (chance 0.333). Net_micro fat: 0.875 / 1.0 / 0.875 /
+  0.875 — bright in every cell. Net_macro lean: 0.0 / 0.875 / 0.0 /
+  0.875 — splits by TARGET, not source (bright in the code column,
+  dark in the math column). UNIFIED SIGNAL (RANK) VERDICT: STILL NULL.
+  Pooled math 0.375, code 0.25, overall 0.3125 — IDENTICAL to the
+  binary original. Zero-shot COMBINED math 0.3125, code 0.125 — at or
+  below chance. Per-net dissociation unchanged: Net_micro fat
+  math->code 0.875, code->math 0.875; Net_macro lean math->code 0.75,
+  code->math 0.0. Rank did NOT resolve the conflict, because the
+  feature->rank mapping still differs by domain (code lean: small size
+  -> rank 1; math lean: small size -> rank 3 for profit) and the
+  domain bit is the only thing that lets the net distinguish — the net
+  still does not use it effectively. NEXT CANDIDATE (named, NOT built):
+  NORMALIZED IMPROVEMENT OVER THE BASE (yardstick minus base, divided
+  by base, so positive = better in either domain). Caveat: it may still
+  carry the direction problem, and math profit depends on marketplace
+  prices not in the features — no re-targeting fixes the missing
+  information. Further candidate: add price/usage features (avg_cost
+  or move usage counts) so the net can learn the profit mapping.
+  NOT committed.
+
+- DESIGN CORRECTION (Adrian, Nov 10 ~10:50 EST): the net has to PICK
+  THE MOVE. The current system has the net as a PREDICTOR only —
+  random sampling generates the candidate sequences, the net predicts
+  which random sequence is best, the tournament picks the net's
+  predicted-best. The net never chooses a move. Adrian's correction:
+  the net picks the move (EXPAND_POW, DISTRIBUTE, COLLECT, ...) at
+  each step, and the sequence is built by the net's picks. The net
+  goes from predicting to acting — from scorer to player. A builder
+  is now building the net-picks-the-move system (net_picks_move.py):
+  action space = VOCAB (40 moves), the net builds 3 sequences per
+  tournament by picking moves step by step, the tournament measures
+  the outcome of its picks, REINFORCE on win/gate-pass. The key
+  question the build must answer: does net-picks-the-move beat
+  random? (The current predictor net does not, because the yardstick
+  is broken and the gate is saturated — see the Nov 10 ~10:41
+  verdict.) NOT built yet — in progress.
+
+- NET-PICKS-THE-MOVE BUILT + VERIFIED (Nov 10 ~10:57 EST, Adrian's
+  go "yes sir. please build it" — the net picks the MOVE, not just
+  predicts which random sequence is best). Subagent built
+  net_picks_move.py, run_net_picks_move.py, test_net_picks_move.py,
+  net_picks_move_results.json; Muse verified independently.
+  VERIFIED: net-picks-move tests 6/6 (re-run by Muse); tournament
+  50/50; two-scorer 44/44; multi-net 29/29; cross-domain 26/26;
+  code abc 16/16; code simplify 71/71; test_opt 8/8; smoke 25/25;
+  no existing file modified. Design: MovePickerPolicy (small numpy
+  MLP, 47-dim state -> 41 actions: 40 VOCAB moves + STOP, REINFORCE
+  with Adam); the net builds 3 sequences per tournament entirely by
+  its own picks; tournament measures the outcome (gate + fat/profit),
+  no prediction step. COMPARISON — DOES IT BEAT RANDOM? MIXED, but
+  the net genuinely learns. Pooled (20 rounds x 2 seeds): net
+  gate-pass 0.25 micro / 0.317 macro vs random 0.067 / 0.1 — the
+  net's sequences pass the gate ~3-4x more often than random
+  from-scratch sequences. Mean win rate (head-to-head champion
+  yardstick, paired per round on the same base) 0.576 pooled — above
+  0.5, but seed-dependent: seed 11 is 0.438 (below 0.5), seed 22 is
+  0.713. Learning curve is real: seed 22 micro gate-pass 0.133 ->
+  0.7, macro 0.1 -> 0.867, stalls 13 -> 0, micro win -> 1.0;
+  seed 11 improves slowly (micro gate-pass 0.033 -> 0.133, macro
+  0.0 -> 0.3, stalls 19 -> 9). Against the ABC random-mutation
+  baseline fat sizes: net mean fat 179.8 on seed 11 (smaller) and
+  219.3 on seed 22 (bigger). BOTTOM LINE: the net learns to build
+  gate-passing sequences — a real change from the predictor net,
+  which never acted — but it does not cleanly beat random on the win
+  rate. Most likely reasons: (a) the gate is hard for from-scratch
+  sequences (random passes only ~7-10%), so early rounds are
+  stall-heavy and all-fail tournaments give zero advantage — seed 11
+  had 28 stalls out of 40 tournaments; (b) the action space is large
+  (41 actions) for the training budget (20 rounds ~= 120 episodes per
+  seed) — seed 22 escaped the stall regime and learned, seed 11 did
+  not fully; (c) the yardstick is unchanged (fat rewards size; the
+  net's fat champions are smaller than the ABC baseline's on seed 11).
+  Deviations: STOP is the 41st action (masked at step 0 so a sequence
+  has >= 1 move); the net builds from scratch, NOT by appending to
+  the base (appending would only fatten and would not let the macro
+  lean — the macro net learns to build short/cheap sequences via
+  STOP, conditioned on the yardstick flag); three bugs fixed during
+  the build (categorical sampler, pick through the policy, REINFORCE
+  sign error — Adam ascent, not descent). NOT committed.
+
+- LAYER 3 (SUPERMACRO) DEFINED (Adrian, Nov 10 ~11:23 EST — he
+  finished the description he started at ~08:06 EST). The goal of
+  the layer-3 tournament is to spawn many Mutagen models, mutate an
+  aspect of their brains (or something that controls the neural net),
+  and make them face off — the winner is the one who makes the best
+  PRODUCTS. The mutation is facilitated by our very own Mutagen
+  model: Mutagen mutates the brains. The yardstick for layer 3 is
+  therefore the quality of the model's products (the sequences it
+  builds via layers 1 and 2, measured by gate-pass + fat/lean).
+  The models are lazy — they do not improve on their own — so the
+  tournament forces them to get better, one level up from the
+  sequence tournaments. This is the arena idea integrated as layer 3
+  of the live loop (the standalone arena v1/v2/v3 was NULL and is
+  NOT layer 3), with the key difference that the mutation is done BY
+  Mutagen, not by random weight noise. OPEN: which aspect of the
+  brain gets mutated (weights? architecture? policy?
+  hyperparameters?), and how Mutagen transforms it (the brain as an
+  expression — connects to the "probes = the model's own
+  architecture" direction, still blocked on the expr language lacking
+  clamp/log/tanh/softmax/matmul nodes). NOT built yet.
+
+- LAYER 3 GATE DEFINED (Adrian, Nov 10 ~11:28 EST). The products
+  are the STRIP SEQUENCE SCORES: each model produces strip scores
+  (its scores on each domain/engine pair, the domain x domain
+  table). Score those products on a MULTIDIMENSIONAL GRAPH where
+  every axis represents an engine (one axis per engine: A, B, C, D,
+  E, F, G, ...). The graph in the end looks like a gradient of
+  colors, where the darkest/lightest are the winners. THE GATE:
+  take a model's strip scores and compare them against the other
+  variants of Mutagen — the model with the best scores
+  (darkest/lightest on the gradient) passes the gate and wins the
+  tournament. So layer 3 in full: spawn many Mutagen models;
+  Mutagen mutates an aspect of their brains; each mutated model
+  produces strip sequence scores across the engines; plot those
+  scores on the multidimensional engine-axis graph as a color
+  gradient; the gate compares each model's scores against the other
+  variants, and the darkest/lightest (best) wins and becomes the
+  next base. NOT built yet.
+
+- LAYER 3 BUILD STARTED (Nov 10 ~11:30 EST, Adrian's go "build
+  it"). A builder is building supermacro.py + run_supermacro.py +
+  test_supermacro.py + supermacro_results.json. V1: spawn 4 variants
+  of the MovePickerPolicy by mutating its brain (weight perturbation,
+  seeded by a Mutagen move — DOCUMENTED simplification; full
+  "Mutagen transforms the brain as an expression" is NOT implemented,
+  blocked on the expr node types); each variant runs the
+  net-picks-the-move cycle on math + code to produce strip scores;
+  multidimensional graph with one axis per engine (math, code with
+  data; calculus, physics no data yet), gradient darkest = best;
+  gate = highest mean strip score wins and becomes the next base;
+  2 layer-3 rounds. The build must report whether layer 3 improves
+  the models (winner's mean strip score round 1 -> round 2) and
+  whether the best variant beats the base. NOT built yet — in
+  progress.
+
+- LAYER 3 (SUPERMACRO) BUILT + VERIFIED (Nov 10 ~11:39 EST,
+  Adrian's go "build it"). Subagent built supermacro.py,
+  run_supermacro.py, test_supermacro.py, supermacro_results.json;
+  Muse verified independently. VERIFIED: supermacro tests 7/7
+  (re-run by Muse); net-picks-move 6/6; tournament 50/50;
+  two-scorer 44/44; multi-net 29/29; cross-domain 26/26; code abc
+  16/16; code simplify 71/71; test_opt 8/8; smoke 25/25; no existing
+  file modified. VERDICT: layer 3 IMPROVES the models, with
+  caveats. 2 rounds, N=4 variants, 4 net-move rounds per variant per
+  engine, seeds 11+22, 2.3s. Round 1: base mean 0.4974 -> winner
+  MACRO8, mean 0.5573, margin 0.0339 over runner-up MACRO7
+  (0.5234). Round 2: base mean 0.5573 (round-1 winner carried
+  forward) -> winner DIFF_SQUARES, mean 0.6510, margin 0.0989 over
+  runner-up MACRO4 (0.5521). Winner improves across rounds: 0.5573
+  -> 0.6510 (+0.0937). Winner beats the base in both rounds.
+  Round-2 improvement is driven by MATH: math gate-pass 0.0417
+  (base) -> 0.2292 (winner), math win 0.4062 -> 0.6562; code axis
+  flat at 0.859. CAVEATS: only 2 rounds x 4 variants — small sample,
+  and picking the max of 4 will tend to rise even under neutral
+  mutations (selection effect). Code gate-pass is ~1.0 for nearly
+  everyone (bloats preserve behavior by construction), so the code
+  axis barely discriminates and the ranking is driven mostly by math
+  gate-pass/win and code win rate. The round-2 base is the TRAINED
+  round-1 winner, so across-round improvement conflates mutation
+  selection with accumulated training. The within-round
+  winner-vs-base comparison is fair (both trained the same amount
+  during scoring). Deviations: mutation is weight perturbation with
+  the move as seed/identity (sigma 0.1, fixed for every move — no
+  invented mapping from move names to magnitudes), NOT "Mutagen
+  transforming the brain as an expression" (blocked on the expr node
+  types); the code-side net-move cycle is new code in supermacro.py
+  (the code ABC tournament's fixed heuristic predictor can't take a
+  policy); zero-shot scores per variant NOT computed in V1 (the
+  variant's brain is trained on both engines during scoring, so a
+  clean zero-shot split isn't well-defined — existing cross-domain
+  zero-shot scores reported as baseline instead: math->code 0.0625,
+  code->math 0.375); scoring trains the policy in place (base scored
+  on a copy each round so the base itself is never trained by
+  scoring); one bug fixed during the build (mutate_brain initially
+  ignored move_idx in the RNG seed, so two different moves produced
+  identical weights — caught by t2). NOT committed.
+
+- NORMALIZED IMPROVEMENT (NI) UNIFIED SIGNAL — BUILT + VERIFIED,
+  VERDICT NULL, AND WORSE THAN RANK (Nov 10 ~20:25 EST, Adrian's go
+  "lets try it out"). Subagent built cross_domain_normimp.py,
+  run_cross_domain_normimp.py, test_cross_domain_normimp.py,
+  cross_domain_normimp_results.json; Muse verified independently.
+  VERIFIED: normimp tests 33/33 (re-run by Muse); unified 19/19;
+  cross-domain net 26/26; net-picks-move 6/6; supermacro 7/7;
+  tournament 50/50; two-scorer 44/44; multi-net 29/29; code abc
+  16/16; code simplify 71/71; test_opt 8/8; smoke 25/25; no existing
+  file modified. NUMBERS: pooled math 0.3125 (rank 0.375), pooled
+  code 0.1875 (rank 0.25), overall 0.25 (rank 0.3125, chance 0.3333
+  — BELOW chance). Zero-shot combined math 0.3125 (rank 0.3125,
+  same), code 0.1875 (rank 0.125, better but still below chance).
+  Per-net dissociation: Net_micro fat math->code 0.625 (DOWN from
+  rank's 0.875), code->math 0.875 (same); Net_macro lean math->code
+  0.875 (up from rank's 0.75), code->math 0.0 (same — THE DIRECTION
+  CONFLICT PERSISTS). NI diagnostics (pooled): mean NI of the winners
+  -0.0545 (the net's picks are on average slightly WORSE than the
+  base), mean NI-best +0.4627 (headroom exists — the best candidate
+  beats the base by 46% on average), NI-best == yardstick
+  measured-best 1.0 over 32 tournaments (confirms the monotonicity
+  argument empirically). Learning curve flat at 0.25 in every round
+  — no learning over rounds. WHY NI LIKELY DID WORSE (hypothesis,
+  not established): the graded NI reward injects magnitude noise the
+  binary 1/0 reward does not have — math lean NI depends on profit,
+  which depends on marketplace prices not in the features, so the
+  lean head gets rewarded/penalized on something it cannot predict
+  from its inputs. That noise flows through the shared hidden layer
+  and may be dragging the fat head down too — Net_micro fat
+  math->code fell 0.875 -> 0.625, which the binary/rank versions
+  never showed. Design: the signal lives in the REWARD, not just the
+  argmax — within one tournament all 3 candidates share the same
+  base, so NI is a monotonic function of the yardstick (argmax NI =
+  argmax yardstick, confirmed 1.0 over 32 tournaments); training
+  only on argmax NI with a 1/0 reward would be identical to binary
+  and a no-op build, so the reward is the graded NI of the pick
+  against a baseline of the mean NI over eligible candidates, advantage
+  clipped to [-1, 1]. Edge cases: base yardstick 0 -> raw difference;
+  negative base profit -> raw difference; NI clipped to ±3. Code
+  lean's scalar is N (code has no profit): NI = (base_N - cand_N) /
+  base_N, positive when smaller. Base yardsticks read with
+  record=False so reading the base never moves either market. NEXT
+  CANDIDATE (named, NOT built): adding price/usage features so the
+  net can learn the profit mapping — it addresses this mechanism
+  directly. NOT committed.
+
+- PRICE/USAGE FEATURES — BUILT + VERIFIED, VERDICT REAL. FIRST REAL
+  IN THE CROSS-DOMAIN LINE (Nov 10 ~20:33 EST, Adrian's go "lead
+  the way soldier" — he delegated the direction to Muse; Muse chose
+  the price/usage candidate). Subagent built
+  cross_domain_pricefeat.py, run_cross_domain_pricefeat.py,
+  test_cross_domain_pricefeat.py,
+  cross_domain_pricefeat_results.json; Muse verified independently.
+  VERIFIED: pricefeat tests 32/32 (re-run by Muse); normimp 33/33;
+  unified 19/19; cross-domain net 26/26; net-picks-move 6/6;
+  supermacro 7/7; tournament 50/50; two-scorer 44/44; multi-net
+  29/29; code abc 16/16; code simplify 71/71; test_opt 8/8; smoke
+  25/25; no existing file modified. NUMBERS: pooled math 0.4375
+  (binary/rank 0.375, NI 0.3125), pooled code 0.8125 (binary/rank
+  0.25, NI 0.1875), pooled overall 0.625 (binary/rank 0.3125, NI
+  0.25, chance 0.333 — ~3.4 SE above chance, n=32). Zero-shot math
+  0.5 (binary 0.375, rank/NI 0.3125), zero-shot code 0.8125 (binary
+  0.0625, rank 0.125, NI 0.1875). Per-net: Net_micro fat math->code
+  0.75, code->math 0.75 (NI-era 0.625 partially recovered toward
+  binary/rank 0.875); Net_macro lean math->code 0.5, code->math
+  0.375 (up from 0.0 — above chance, barely). MECHANISM (the
+  load-bearing finding): the partner heads stopped being
+  anti-correlated on code. Binary zero-shot code had
+  Net_macro-on-micro 0.0 and Net_micro-on-macro 0.0 — both partner
+  heads fully anti-correlated, which is why the combined was 0.0625
+  even though each net was ~1.0 on its own yardstick. Now those are
+  0.625 and 0.875. The price features let the lean head condition on
+  "expensive banked macro" vs "cheap": on code the zeros mean "no
+  price penalty," so small wins; on math a high avg_cost + n_banked=1
+  flags the much-used macro that loses on lean. Feature diagnostics
+  confirm the features were live: math lean champions average
+  avg_cost 1.65 with n_banked 1.0 (single stock macros). Design: 6
+  new features (avg_cost, max_price, min_price, log1p mean/max
+  usage, n_banked), 16-dim vector (10 base + 6), policy input
+  widened 11 -> 17, binary win target held fixed. Code features are
+  0.0 (code programs have no move prices/usage history; the domain
+  bit flags it) — the code-side gain came through the shared hidden
+  layer (the anti-correlation fix), not from code price information.
+  n_banked counts bank entries ∪ STOCK_MACROS (the live bank is empty
+  in the cross-domain cycle, so it fires on stock macros). Reading
+  prices never moves the market (record=False, tested). HONEST
+  CAVEATS: math lean combined is still 0.0 pooled — the direction
+  conflict is eased, not resolved. Net_macro lean code->math improved
+  0.0 -> 0.375, but the combined math macro is 0/8 because
+  Net_micro's lean head on math is 0.0 and the average still picks
+  wrong. Pooled math 0.4375 is only a modest gain over binary's
+  0.375 and far below the math multi-net baseline 0.8125. Zero-shot
+  math 0.5 is weak — only ~1.3 SE above chance on n=16. The strong
+  legs are pooled overall (3.4 SE) and zero-shot code (4.9 SE). Small
+  sample — n=16 per domain per config, n=32 pooled. Learning curve
+  is flat (0.625 / 0.5 / 0.75 / 0.625 by round) — no learning trend
+  over rounds, so the gain is in the representation, not in
+  accumulation. Initialization confound (not run, named as
+  follow-up): the policy init changed with the input dim (17-dim W1
+  vs 11-dim), and each net gets only 8 training records per run, so
+  some of the code-side jump could include initialization luck. A
+  replication with different policy seeds would strengthen the claim.
+  NOT committed.
+
+- CALCULUS + PHYSICS ENGINE BLOCKS + 4-DOMAIN STRIPS — BUILT +
+  VERIFIED (Nov 11 ~08:24 EST, Adrian's go "we HAVE to add more
+  data to that table. we need more engine blocks also"). Coordinator
+  built calc_abc_tournament.py (18/18 tests), phys_abc_tournament.py
+  (18/18 tests), cross_domain_4d.py (31/31 tests), updated
+  cross_domain_strips.json; Muse verified independently. VERIFIED:
+  calc 18/18, phys 18/18, 4D 31/31 (re-run by Muse); pricefeat
+  32/32; normimp 33/33; unified 19/19; cross-domain net 26/26;
+  net-picks-move 6/6; supermacro 7/7; tournament 50/50; two-scorer
+  44/44; multi-net 29/29; code abc 16/16; code simplify 71/71;
+  test_opt 8/8; smoke 25/25; pf_issues 14/14; only
+  cross_domain_strips.json modified among existing files.
+  CALCULUS: mean acc 0.5, lean gate 8/8 (deriv-resolution gate,
+  all 7 CALC probes + zero Deriv nodes remaining), bank=0 (nothing
+  banked either seed). Base is Engine E's seed-22 champion (Engine
+  E's own base fails the strict gate, 0/16 passers). PHYSICS: mean
+  acc 0.688 (seed 11 0.75, seed 22 0.625), lean gate 8/8 (strict
+  all-7 gate: forward+alive AND dimensionally consistent AND
+  deriv-resolved), bank=0. SATURATION VERDICT: gate DOES discriminate
+  (34/48 pass) and size DOES discriminate (8 distinct sizes 59-65,
+  100), but phys_score does NOT discriminate among passers — every
+  gate-passer has phys_score exactly 1.0, structurally. So physics
+  is a gate-plus-size contest, not a physics-quality contest. Also:
+  stored engine_p_results.json is STALE vs current code (fresh run
+  gives bounty 3.5, not 7). 4x4 STRIPS (combined): math->math 0.375,
+  math->code 0.8125, math->calculus 0.375, math->physics 0.5;
+  code->math 0.5, code->code 0.8125, code->calculus 0.3125,
+  code->physics 0.4375; calculus->math 0.4375, calculus->code 0.8125,
+  calculus->calculus 0.6875, calculus->physics 0.5625; physics->math
+  0.5, physics->code 0.8125, physics->calculus 0.4375,
+  physics->physics 0.4375. VERDICT: NULL with four domains —
+  borderline, not clean. Pooled overall 0.5625 (n=64) vs 2-domain
+  0.625. Per-domain: math 0.4375, code 0.8125, calculus 0.5625,
+  physics 0.4375. Corrected chance 0.4427, raw margin +0.12 — BELOW
+  the pre-registered +0.15 bar, so NULL. Skill metric +0.1299 (acc
+  0.5254 vs chance 0.3955, n=59, se 0.0628, z≈2.1) — positive but not
+  uniform: code +0.48, calculus +0.22, math -0.29 (math macro -0.48:
+  math lean accuracy 0.0 on 8 informative tournaments — the
+  direction conflict persists), physics -0.02 (at chance). Zero-shot
+  combined: ->math 0.4792, ->code 0.8125 (identical from every
+  source), ->calculus 0.375, ->physics 0.5. New domains transfer on
+  FAT only, not on lean: Net_micro fat transfers TO calculus
+  (0.5-0.75) and TO physics (0.625-0.875) zero-shot; Net_macro lean
+  does NOT transfer to the new domains (to calculus 0.25-0.375, to
+  physics 0.375-0.625). Calculus in-domain trained 0.6875 (micro
+  0.875, macro 0.5); physics in-domain trained only 0.4375 — worse
+  than zero-shot into physics from calculus (0.5625). Learning curve
+  declines (0.6875 -> 0.5625 -> 0.5 -> 0.5) — no learning over rounds.
+  Design notes: domain code is ordinal (math 0.0, code 1.0, calculus
+  2.0, physics 3.0 — the net may read an ordering into it);
+  price/usage features are 0.0 for code/calculus/physics (no
+  marketplace); the 4-domain cycle reproduces the 2-domain
+  pricefeat math/code numbers EXACTLY (all 16 pooled records
+  identical). NOT committed.
+
+- MARKETPLACES FOR CODE, CALCULUS, AND PHYSICS — BUILT + VERIFIED
+  (Nov 11 ~14:02 EST, Adrian's go "yes build them" — each engine
+  should have its own marketplace). Three parallel builders + a
+  fourth for the 4-domain market run; Muse verified independently.
+  VERIFIED: code marketplace 35/35, calc marketplace 11/11, phys
+  marketplace 25/25, 4D market 37/37 (re-run by Muse); 4D 31/31;
+  calc abc 18/18; phys abc 18/18; pricefeat 32/32; normimp 33/33;
+  unified 19/19; cross-domain net 26/26; net-picks-move 6/6;
+  supermacro 7/7; tournament 50/50; two-scorer 44/44; multi-net
+  29/29; code abc 16/16; code simplify 71/71; test_opt 8/8; smoke
+  25/25; pf_issues 14/14; no existing file modified. CODE: mean acc
+  0.875 (vs Pareto 1.0), lean gate 8/8, mean lean profit 0.225,
+  REMOVE_UNUSED banked both seeds; lean champs differ in 2 rounds
+  (both the rounds where macro accuracy is 0.0); predictor still
+  agrees with Pareto every round, so the divergence is profit ranking
+  itself. PAD QUIRK (flagged, not fixed): the no-simplification pad
+  has an empty move sequence, cost 0.0, profit = bounty = 1.0 —
+  beating any real simplification; did not bite in this run (no pad
+  appeared in any lean batch). CALCULUS: mean acc 0.5 (identical to
+  non-marketplace), lean gate 8/8, bank 0; lean profits negative
+  throughout (bounty caps at 1.5, avg_cost climbs past 3); profit-best
+  coincided with Pareto-best in all 8 rounds, so no outcome changed.
+  PHYSICS: mean acc 0.688 (identical), lean gate 8/8, bank 0; profit
+  discriminates (17 distinct values, range 3.33) but never changed a
+  winner; profits drift negative (only 1 of 17 eligible candidates
+  positive). 4-DOMAIN MARKET RUN — VERDICT: REAL, BY ONE TOURNAMENT.
+  Pooled overall 0.5938 (38/64) vs corrected chance 0.4349, raw
+  margin +0.1589 vs the +0.15 bar (clears by 0.0089 — 37/64 would stay
+  NULL); skill +0.1723 (se 0.0626, z≈2.75). Per-domain: math 0.5625,
+  code 0.8125, calculus 0.4375, physics 0.5625. 4x4 strips: math->math
+  0.375, math->code 0.6875, math->calculus 0.4375, math->physics
+  0.5625; code->math 0.5625, code->code 0.8125, code->calculus 0.4375,
+  code->physics 0.4375; calculus->math 0.5, calculus->code 0.8125,
+  calculus->calculus 0.4375, calculus->physics 0.625; physics->math
+  0.5, physics->code 0.8125, physics->calculus 0.4375,
+  physics->physics 0.4375. Zero-shot combined: math 0.5208, code
+  0.7708, calculus 0.4375, physics 0.5417, pooled 0.5677. Math macro
+  skill -0.4792 -> -0.2292 (eased by half, still negative — the lean
+  head still gets math lean wrong more often than chance). Physics
+  skill -0.0208 -> +0.125 (flipped positive). Calculus went the other
+  way (pooled 0.5625 -> 0.4375, skill 0.2188 -> 0.1042) — the flip is
+  carried by math and physics, not calculus. Lean profits: math
+  +0.975, code +0.15, calculus -1.3529 (all 8 negative), physics
+  -1.2064. Design: features ONLY — measured-best rules, candidate
+  generation, gates, and training are identical to the 4d baseline;
+  only features 10-15 read live from each domain's own market.
+  n_banked stays 0.0 for code/calculus/physics (no banking/minting
+  added — it would confound the features-only comparison); live only
+  for math (1.0). Code fat features are 0.0 by construction (bloats
+  have no attributable move); code lean features are live. The market
+  strips are embedded in cross_domain_4d_market_results.json (the
+  shared cross_domain_strips.json was NOT overwritten — it belongs to
+  the baseline run). NOT committed.
+
+PER-ENGINE SHIPPED LOOPS (Nov 11, Adrian: "lets fuckin close it") —
+  code_loop.py (29/29) + code_mutation.py: real code crossover (dead-
+  binding splice, Let-node swap, subexpression splice); micro = point
+  edit / chains / crossover / macro insert, rank by highest profit via
+  code_marketplace.py; crunch banks champ combo as CRUNCH<n> (len>=2,
+  >=2 move types, fire_rate>=0.5), cap 8, evict worst punch; macro =
+  single-macro variants only, stock + banked. Run (6 rounds, seeds
+  11/22): BANK 0/8 both seeds — every micro champ's sequence is length
+  1, so crunch always refuses "too short" (0 in 30 rounds incl.
+  diagnostic seeds 33/44/55); mean accuracy 0.778 (s11 0.6, s22 1.0);
+  lean gate 7/12; mean lean profit -0.9. Flat bounty 1.5 no matter how
+  much a program shrinks while avg_cost grows with length, so longer
+  chains lose to point edits; ~6-16 recordings/round inflate prices
+  (INLINE_LET to 3.4 s11, 7.2 diagnostic s44). No pad anywhere — the
+  pad-profit-1.0 hole is closed by construction. SimplifyBank also
+  banks nothing (lean base's sites exhaust by ~round 3).
+  calc_loop.py (11/11) + calc_mutation.py: calc_generate_batch (point
+  edit / calc_crossover / macro insert); Deriv guard prepends
+  DERIV_EXPAND when a variant carries no DERIV_* move. Run (6 rounds,
+  seeds 11/22): BANK 0 both seeds — crunch fired 0/12 rounds, every
+  live micro champ's prefix fire_rate 0.00 < 0.14; macro gate 0/12 —
+  no single macro passes the strict gate (MACRO13/14 closest, CALC4/
+  CALC7 only), base advances via micro-fallback 12/12; mean micro
+  profit -14.81 (s11) / -8.85 (s22), mean macro profit -12.41 / -8.45;
+  only 1 of 152 micro variants positive. Base never shortens while
+  ~160 long-sequence evaluations/seed record into the market (prices
+  inflate ~+5/round); selection becomes price-avoidance, not bounty.
+  Eviction is diversity-aware (DiverseCalcBank), not pure worst-punch.
+  phys_loop.py (30/30): reuses mutation.generate_batch; micro rank by
+  highest profit via phys_marketplace.py; crunch = champ's dense prefix
+  via verify_combo into DiversePhysBank cap 8; macro = single-macro
+  variants only. Run (6 rounds, seeds 11/22): BANK 0 both seeds —
+  crunch fire_rate 0.00 in all 12 rounds; lean gate 0/12 — single
+  stock macros pass 0/156; gate pass overall 124/308; mean micro-
+  champ profit -7.785, drifting -0.13 -> -14.41 (s11). phys_score is
+  exactly 1.0 for every gate-passer (size still discriminates, 19
+  distinct sizes 56-100). Short combos CAN verify (8 bankable found
+  by brute force) but crunch always takes the champion's long prefix,
+  never a short combo.
+  4-DOMAIN LOOP RUN (cross_domain_4d_loop.py, 35/35) — VERDICT: NULL,
+  GOES BACKWARDS. Pooled overall 0.5227 (n=44) vs market 0.5938;
+  margin +0.1022 vs corrected chance 0.4205 (below the +0.15 bar);
+  skill +0.1154 (acc 0.4615 vs chance 0.3462, n=39, se 0.0758) vs
+  market +0.1723. Per-domain: math 0.375, code 0.9167, calculus 0.25,
+  physics 0.5. 4x4 combined strips: math->math 0.375, math->code
+  0.9167, math->calculus 0.375, math->physics 0.625; code->math 0.3125,
+  code->code 0.9167, code->calculus 0.625, code->physics 0.5;
+  calculus->math 0.25, calculus->code 0.9167, calculus->calculus 0.5,
+  calculus->physics 0.25; physics->math 0.3125, physics->code 0.9167,
+  physics->calculus 0.5, physics->physics 0.25. Net_macro code column
+  1.0 from every source; Net_macro math column 0.375/0/0/0; calculus
+  and physics macro columns have NO data (no macro tournaments exist
+  there). Zero-shot pooled 0.5417 (math 0.2917, code 0.9167, calculus
+  0.5, physics 0.4583). Learning curve flat: 0.75, 0.3636, 0.4167,
+  0.5556. BANKS: math max 1/8 (CRUNCH1 minted s22 r2, used as macro
+  champ r2-3), code 0/8, calculus 0/8, physics 0/8 — NO bank fills.
+  Math macro skill -0.2292 -> +0.0417 (eased to slightly positive —
+  the lean head is less wrong-signed, but on a math pooled accuracy
+  that fell to 0.375, so not a win); math skill -0.1061 -> 0.0;
+  physics skill +0.125 -> +0.1667. Why backwards: loops contribute
+  fewer, harder tournaments (n=44 not 64 — calculus/physics macro
+  tournaments vanish entirely, code loses 4 more on fully-leaned
+  bases) and the loop's profit-ranked shortlists are a tougher
+  prediction target than the ABC 3-candidate sets. Deviations: any-k
+  tournament (not exactly-3 — code batches shrink as the base leans
+  out, k=1 auto-correct, k=0 no tournament); MACROS shield around
+  each micro phase (banked names are global — math's CRUNCH1 leaked
+  into physics/calculus proposers without it); loop advances the base,
+  not the net (net predicts the top-3 shortlist post-evaluation).
+  All 21 suites green (4D loop 35/35 + all prior counts exact).
+  NOT committed.
+  V2 LOOP FIXES (Nov 11) — FIXES WORK, COMBINED GOES BACKWARDS. VERDICT:
+  NULL, BELOW CHANCE. Pooled 0.4615 (n=52) vs corrected chance 0.4776,
+  margin -0.0161 (bar +0.15); skill -0.0198 (acc 0.3333 vs chance
+  0.3532, n=42, se 0.0733). v1 loop 0.5227 / +0.1022 / +0.1154; market
+  0.5938 / +0.1589 / +0.1723. Per-domain: math 0.5, code 0.75,
+  calculus 0.25, physics 0.3125. Zero-shot pooled 0.3993 (math 0.3125,
+  code 0.7222, calculus 0.125 collapsed from 0.5 v1, physics 0.4375).
+  4x4 strips: math->{math 0.375, code 0.75, calculus 0.0, physics
+  0.5}; code->{math 0.3125, code 0.75, calculus 0.25, physics 0.375};
+  calculus->{math 0.3125, code 0.75, calculus 0.125, physics 0.4375};
+  physics->{math 0.3125, code 0.6667, calculus 0.125, physics 0.3125}.
+  FIX 1 (crunch shorter prefix): code crunch scans whole micro batch
+  then searches chains; calculus crunch tries short prefixes +
+  sliding windows L=3-7 (short prefixes alone fire 0/76 — the window
+  tier is what banks); physics crunch searches short combos across ALL
+  micro variants. FIX 2 (fewer recordings): code 1.08/round (was
+  4.83), calculus 1.0/round (was 29), physics 2.0/round (was 25.67).
+  FIX 3 (rescale bounty): calculus BOUNTY_SCALE=7.0 (one unit per CALC
+  probe), physics per-probe scale (max 4.0); GATE UNCHANGED everywhere
+  (proven in tests). BANKS: calculus FILLS 8/8 BOTH SEEDS (2/round x 4
+  — first bank ever to fill in a 4D run); math 1/8, code 1/8 (base
+  fully lean after round 1 — only one mintable combo per seed),
+  physics 4/8 (seed 11) / 3/8 (seed 22), 7 distinct combos. Profits
+  turn positive: code mean lean +0.26 (was -0.9), calculus mean micro
+  +4.16 (was -14.81/-8.85), max price 4.2 (was 54.8); physics mean lean
+  +1.475, mean micro-champ +1.827 (was -7.785), lean gate 12/12 (was
+  0/12). Calculus macro gate STILL 0/12 (structural — no single macro
+  passes the strict gate); champs fatten (calc_score 0.929->0.5 seed
+  11) because rescaled bounty rewards bigger final nodes. THE ONE
+  CLEAR WIN: math macro skill +0.2917 (acc 0.625 vs chance 0.3333,
+  n=8), up from +0.0417 (v1) and -0.2292 (market); math skill +0.1333.
+  The lean direction conflict is fixed; the drag is physics and
+  calculus zero-shot (physics micro 0.125, physics macro skill -0.5,
+  acc 0.0 vs chance 0.5, n=4 — anti-predictive on physics lean;
+  physics skill -0.3056; calculus zero-shot 0.125, 0.0 from math-only).
+  Learning curve rises across rounds (0.3571 -> 0.3846 -> 0.4615 ->
+  0.6667) but pooled verdict stays null. Two v2-run deviations, fixed
+  in v2 files only: (1) shield extended to scope mutation.VOCAB, not
+  just MACROS (physics FIX 1b registered banked PHYS names into
+  mutation.VOCAB; math/calc point_edit drew PHYS1 and crashed with
+  KeyError); (2) lean-champ [0] truncation removed (v1 kept only the
+  first item of the macro champ's sequence — collapsed the physics base
+  to a single move after round 1). The brief's "8 bankable combos"
+  does NOT reproduce (84 verify under the standard bar, 22 under the
+  strict 0.5 bar — the count 8 matches no bar tried). OBSERVATION: the
+  loops are fixed; THE PREDICTOR IS NOW THE BOTTLENECK. Next move, if
+  any, is on the net's side, not the loop's. Tests: v2 suites 45/45
+  (4D), 27/27 (code), 7/7 (calc), 50/50 (phys), all verified by Muse;
+  full regression 789/789 across 29 suites per the Part-4 worker
+  (coordinator verified the 4 new + 5 most relevant existing suites).
+  NOT committed.
+  MULTISEED V2 (Nov 11) — 3 FRESH SEEDS (33, 44, 55), SAME PROTOCOL,
+  NO FIXES. VERDICT: NULL HOLDS, AND THE MATH-LEAN WIN DOES NOT
+  REPLICATE. Five-seed pooled 0.4609 (n=128) vs corrected chance
+  0.4544, margin +0.0065 (bar +0.15); skill +0.0076 (acc 0.367 vs
+  chance 0.3593, n=109, se 0.0456, z~0.17 — DEAD CHANCE). Fresh-only
+  0.4605 (n=76), margin +0.0219, skill +0.0249; 11+22 subset 0.4615 /
+  -0.0161 / -0.0198. Per-domain five-seed: math 0.3846, code 0.7333,
+  calculus 0.25, physics 0.4359. Zero-shot pooled 0.4035 (math 0.282,
+  code 0.7556, calculus 0.1833, physics 0.3932). Per-seed pooled: s11
+  0.48, s22 0.4444, s33 0.4583, s44 0.4615, s55 0.4615 — range
+  0.444-0.48, no seed near the +0.15 bar, every seed's skill near zero.
+  The NULL is stable, NOT a seed artifact (contrast the pricefeat
+  "first REAL," which WAS a seed artifact). WHAT HOLDS: physics lean
+  anti-predictive on BOTH subsets (-0.5 on 11+22, -0.1667 fresh;
+  five-seed -0.2692); calculus zero-shot low on both (0.125 -> 0.2222;
+  five-seed 0.1833); calculus micro skill identical across subsets
+  (-0.0833 both); calculus bank fills 8/8 on EVERY seed. WHAT DOES
+  NOT HOLD: the math-lean "clear win" — +0.2917 on 11+22 collapses to
+  -0.0833 on fresh seeds; five-seed math macro skill +0.0667 (acc 0.4
+  vs chance 0.3333, n=20) — essentially chance. Physics skill also
+  flips sign across subsets (-0.3056 -> +0.0714; five-seed -0.0657 ~
+  chance). The two "clear" per-domain skill stories from the 2-seed v2
+  run were seed draws. 4x4 strips, five seeds: math->{math 0.385,
+  code 0.8, calculus 0.1, physics 0.487}; code->{math 0.333, code
+  0.733, calculus 0.2, physics 0.333}; calculus->{math 0.256, code
+  0.767, calculus 0.15, physics 0.359}; physics->{math 0.256, code
+  0.7, calculus 0.25, physics 0.385}. Banks (five-seed, max per seed):
+  math 2/8 (0, 1, 1, 2, 0 by seed), code 1/8 (1 on every seed),
+  calculus 8/8 (fills on every seed), physics 3/8 (3, 2, 3, 3, 3).
+  Aggregation recomputed from records (never averaged headlines);
+  tests 12/12, prove pooled n = 128 = 52 + 76 and the 11+22 subset
+  reproduces the v2 headlines exactly. All 30 suites green. This is
+  the dataset to take to Claude for the predictor problem. NOT
+  committed.
+  ONE NET (Nov 11) — ADRIAN'S HYPOTHESIS: "maybe the micro and macro
+  nets are confused." COLLAPSE TWO NETS INTO ONE: single policy net
+  trained on ALL tournaments (micro AND macro, all four domains), no
+  averaging, no synergy bonus — the single net's prediction IS the
+  combined prediction. VERDICT: ONE NET IS CLEARLY BETTER ON EVERY
+  MEASURE, BUT STILL NULL BY THE BAR. Pooled 0.5234 (n=128) vs
+  two-net 0.4609 (+0.0625); corrected chance 0.4544 (identical);
+  margin +0.069 vs +0.0065; skill +0.081 (acc 0.4404 vs chance 0.3593,
+  n=109, se 0.0456, z~1.8) vs +0.0076. Every domain improves (math
+  0.4103, code 0.8, calculus 0.4, physics 0.4872) and every seed is >=
+  its two-net value (s11 0.56, s22 0.4815, s33 0.5833, s44 0.4615, s55
+  0.5385). Verdict still NULL (margin 0.069 < 0.15). Type split: pooled
+  micro 0.5263 (n=76) vs macro 0.5192 (n=52) — the dissociation is
+  essentially GONE; one net does both types about equally well.
+  Zero-shot pooled 0.5197 (math 0.3675, code 0.7889, calculus 0.3667,
+  physics 0.5555) vs two-net 0.4035. Q2 physics lean: PARTLY fixed —
+  physics macro skill -0.2692 -> -0.1923 (acc 0.3077 vs chance 0.5,
+  n=13), still negative; physics micro rose 0.35 -> 0.45 (the net
+  stopped being dragged down by averaging), but the lean direction
+  itself is still wrong-signed on physics. Q3 math lean: NOT fixed,
+  NOT worse — IDENTICAL, +0.0667 (acc 0.4 vs chance 0.3333, n=20).
+  The confusion hypothesis does NOT explain math lean. Q4 calculus
+  zero-shot: YES, doubled — 0.1833 -> 0.3667. Counter-note: code macro
+  skill went negative (-0.1333 vs two-net +0.0667, acc 0.2 vs chance
+  0.3333, n=5 informative only) — code's gain is carried by micro
+  (0.8824). 4x4 strips one-net: math->{0.385, 0.833, 0.4, 0.59};
+  code->{0.385, 0.833, 0.35, 0.513}; calculus->{0.41, 0.733, 0.4,
+  0.564}; physics->{0.308, 0.8, 0.35, 0.538}. Calculus column fixed
+  across the board (0.1/0.2/0.15/0.25 -> 0.35-0.4); math->calculus 0.1
+  -> 0.4; every diagonal improves except math->math (0.385, unchanged);
+  physics->physics 0.385 -> 0.538. Learning curve rises (0.4118 ->
+  0.5455 -> 0.5333 -> 0.6129). Banks identical to two-net (loop-driven):
+  math max 2/8, code 1/8, calculus 8/8, physics 3/8. Training rule is
+  the shipped binary REINFORCE, NOT the Issue-1 cross-entropy fix
+  (switching learner + architecture at once would confound the test;
+  CE adoption still pending Adrian). Wiring deviation: the shipped v2
+  cycle takes (policy_micro, policy_macro) and was not modified, so
+  run_cycle_onenet passes the SAME policy object as both — the average
+  is then the identity and every record trains the one net, but the
+  +0.10 synergy bonus still fires in the reused code; it is PROVABLY
+  winner-neutral (adds 0.10 to the already top-ranked candidate;
+  brute-forced over 2000 random score triples, exact agreement with
+  the pure tournament on identical inputs, and re-proved on all 160
+  pooled tournaments — verification block 160/160, zero failures).
+  The pure tournament has no averaging/synergy code at all. Tests 8/8,
+  all 30 suites green. NOT committed.
