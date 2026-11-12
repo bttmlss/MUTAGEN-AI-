@@ -4244,3 +4244,50 @@ PER-ENGINE SHIPPED LOOPS (Nov 11, Adrian: "lets fuckin close it") —
   pooled tournaments — verification block 160/160, zero failures).
   The pure tournament has no averaging/synergy code at all. Tests 8/8,
   all 30 suites green. NOT committed.
+  GROK SIGNED PREDICTOR (Nov 11) — VERIFIED, NOT ADOPTED. Grok (paid
+  run, after the free run timed out unsaved) returned cross_domain_
+  signed.py + test + runner + results: a FROZEN signed rule, no
+  training (train() n_updates 0) — one pre-eval feature per cell with
+  a locked sign, signs locked on seeds 11/22 only, holdout 33/44/55
+  not used to pick them. Signs: math fat avg_cost HIGHER; math lean
+  expanded length (live bank, not raw) HIGHER; code fat program N
+  HIGHER; code lean program N LOWER; calculus fat log_branch LOWER;
+  physics fat min_price HIGHER; physics lean log_comp HIGHER (the
+  flip). VERIFICATION (Muse verifier, exact re-run, PYTHONHASHSEED=0):
+  HEADLINE PASSES. Pooled tournament acc 0.7656, margin +0.3112, skill
+  +0.3654 (n=109, se 0.0456); order-invariant acc 0.668, margin
+  +0.2135, skill +0.2508 (unique 74/109) — REAL survives on the honest
+  scoring alone. Holdout 33/44/55 alone clears both (tournament
+  margin +0.3114, acc 0.75, n=76; order-invariant margin +0.1952,
+  skill +0.2214, unique 45/67). Re-run byte-identical on every headline
+  block (only last-ULP float dust in 25/80 records). Per-domain
+  tournament: math 0.6154, code 1.0, calculus 0.65, physics 0.7949.
+  Physics lean FIXED: tournament skill +0.50 (tie-inflated), order-
+  invariant +0.3077 (acc 0.8684, unique 8/13), holdout +0.333 (unique
+  6/9). Math lean NULL: order-invariant +0.133 (acc 0.4667, unique
+  8/20), holdout +0.111 — under +0.15 either honest way. Calculus
+  NULL: order-invariant +0.158 overall but +0.271 design vs +0.083
+  holdout (same seed-draw); no calculus macro tournaments (0/20). Code
+  macro +0.667 both ways, acc 1.0, unique 5/5 — thin n, do not read as
+  stable. Signed suite 8/8; full 42-script run 40 passed; the only
+  failures (test_attention 9/12, test_macro_bank 15/16) proven pre-
+  existing in a clean tree without Grok's files. Uploaded tree byte-
+  identical to workspace for every shared file. CAVEATS (material):
+  (a) CODE TAUTOLOGY — code's 30/30 is the yardstick restated, not a
+  prediction (measured-best is the unique smallest N 5/5 on lean and
+  the largest N 14/14 on fat); excluding code entirely, honest margin
+  falls to +0.1701 (tournament +0.2823) — still clears, but by only
+  +0.02. Grok discloses the lean half; the fat half is identical.
+  (b) SIGN-LOCK PROCESS UNVERIFIABLE — no selection script in the
+  package; "locked on 11/22 only" and "rejected per-cell linear ranker"
+  rest on Grok's word. Consistent: SIGNED_RULES is a hardcoded
+  literal (no code path can leak holdout), independent re-derivation
+  shows every locked sign best-or-tied-best on design seeds and
+  positive on holdout, and the calculus winner's-curse pattern
+  (design +0.271 -> holdout +0.083) is the opposite of holdout-peeking.
+  (c) ZERO-SHOT COLUMNS ARE NOT TRANSFER — nothing trains, so a zero-
+  shot column equals that domain's own tournaments under the same
+  frozen rule (applies to all four domains). (d) synergy_rate in signed
+  records is a wiring artifact (one-net +0.10 bonus, provably winner-
+  neutral, 160/160). ADOPTED by Adrian Nov 11 ("ill take it");
+  committed as 9b6f66d (signed code) + protocol commit below.
