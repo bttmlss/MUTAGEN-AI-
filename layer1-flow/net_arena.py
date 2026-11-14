@@ -528,7 +528,7 @@ def net_change(equation, seed=11):
     return {"floor": floor, "last": last, "variants": rows, "written": written}
 
 
-def _nudge(net, salt, scale=0.05):
+def _nudge(net, salt, scale=0.27):
     """A slight change to the live net. Same mind, small step.
 
     The step is RELATIVE to each tensor's own size (Muse, 2026-11-13,
@@ -541,6 +541,10 @@ def _nudge(net, salt, scale=0.05):
     and without the floor a relative step would be 0 and the biases
     would freeze at 0. At scale 0.05 the total delta is ~0.75, about
     5% of the weight norm, and each bias moves by ~0.05, not 1.0.
+    Default scale raised 0.05 -> 0.27 (2026-11-13, Adrian's call):
+    0.05 was too small -- variants were near-clones whose picks never
+    changed length, so the arena went silent; 0.27 is the measured
+    threshold where variants start finding winners.
     """
     out = _copy_net(net, salt)
     rs = np.random.RandomState(salt)
@@ -600,7 +604,7 @@ def _macro_prune(seq, probes):
                          "path": why}
 
 
-def stage_arena(variants=16, trials=3, seed=11, scale=0.05,
+def stage_arena(variants=16, trials=3, seed=11, scale=0.27,
                 live_net=None, live_path=LIVE_NET_PATH):
     """Stage one is the live net. It spawns slightly changed copies
     of itself. Each copy runs several stage-one tournaments. The
@@ -613,22 +617,28 @@ def stage_arena(variants=16, trials=3, seed=11, scale=0.05,
     MUTATION RATE AS A PASS (Adrian's call, 2026-11-13): repeats are
     a GATE, not the ranking. A variant is eligible only when ALL
     hold: (1) it passes the mutation-rate bar, repeat slope >= 0.50
-    (repeats >= 100 at budget 200 -- _score_picker already zeroes
+    (repeats >= 50 at budget 100 -- _score_picker already zeroes
     below-bar picks; the explicit check makes the gate visible);
     (2) it beats the random floor on REPEATS (repeats > floor
     repeats -- better than random at reproducing); (3) it beats the
     live net on QUALITY (its quality key strictly greater than the
     live net's quality key -- this REPLACES the old repeat-based
     "above the live net", which was the ceiling trap: nothing can
-    beat 199 repeats, but a compact pick CAN beat the bloated 199
+    beat 99 repeats, but a compact pick CAN beat the bloated 99
     winner on quality); (4) it passes fit-back. Ranking among
-    eligible variants is by the QUALITY key (-len(seq), even), where
-    even is the color evenness of the pick (1 = perfectly even mix,
-    0 = one color). Shortest pick first, then most even color
-    spread. REPEATS DO NOT APPEAR IN THE RANKING KEY AT ALL -- a
-    2-move 120-repeat pick beats a 5-move 199-repeat pick outright.
-    A tie on the full quality key (same length AND same evenness)
-    goes to the race, as before.
+    eligible variants is by the QUALITY key (-len(seq), even,
+    -n_noop), where even is the color evenness of the pick (1 =
+    perfectly even mix, 0 = one color) and n_noop is the number of
+    distinct no-op moves in the pick (a move that runs but never
+    CHANGES the tree -- the Batch 5 no-op, Adrian's call
+    2026-11-13: the no-op moved from fit-back into the tournament).
+    Shortest pick first, then most even color spread, then fewest
+    no-ops. REPEATS DO NOT APPEAR IN THE RANKING KEY AT ALL -- a
+    2-move 60-repeat pick beats a 5-move 99-repeat pick outright.
+    A pick with a no-op can still win outright if it is shorter or
+    more even -- the no-op is a ranking penalty, not a block. A tie
+    on the full quality key (same length AND same evenness AND same
+    no-op count) goes to the race, as before.
 
     After a winner passes fit-back, its pick is pruned by one move
     (macro_leave, Adrian's call 2026-11-13): the recorded pick
@@ -643,10 +653,11 @@ def stage_arena(variants=16, trials=3, seed=11, scale=0.05,
     from net_picks_move import MovePickerPolicy, UniformMovePolicy
     from run_design_b import build_probes
     from layer1_repeat_round import color_evenness
+    from fitback_pick import count_noops
 
     # Mutation-rate bar (keep in sync with _score_picker and
-    # layer1_repeat_round.py:35): slope >= 0.50, i.e. repeats >= 100
-    # at budget 200.
+    # layer1_repeat_round.py:35): slope >= 0.50, i.e. repeats >= 50
+    # at budget 100.
     BAR = 0.50
     bar_min = BAR * N_SEQUENCES
 
@@ -659,10 +670,14 @@ def stage_arena(variants=16, trials=3, seed=11, scale=0.05,
     # Color evenness of the floor / live picks (Adrian's call,
     # 2026-11-13): the second quality-key element. Rounded to 6
     # decimals, as pick_most_even does, so float noise creates no
-    # false winners.
+    # false winners. The third quality-key element is -n_noop
+    # (Adrian's call, 2026-11-13): the no-op count, via the shared
+    # count_noops helper, so the arena and fit-back detect no-ops
+    # the same way. Fewest no-ops wins a length-and-evenness tie.
     floor_even = round(color_evenness(floor_seq)[0], 6)
     last_even = round(color_evenness(last_seq)[0], 6)
-    last_qkey = (-len(last_seq), last_even)
+    last_noop = count_noops(last_seq, probes)
+    last_qkey = (-len(last_seq), last_even, -last_noop)
     rows = []
     variant_nets = {}
     for i in range(variants):
@@ -671,10 +686,13 @@ def stage_arena(variants=16, trials=3, seed=11, scale=0.05,
             variant, parent, probes, trials, seed + 200 + i * 10)
         variant_nets[i + 1] = variant
         # QUALITY key (Adrian's call, 2026-11-13): rank by quality
-        # only -- shortest pick first, then most even color spread.
-        # Repeats do NOT rank; they gate (bar + floor, below).
+        # only -- shortest pick first, then most even color spread,
+        # then fewest no-ops. Repeats do NOT rank; they gate (bar +
+        # floor, below). A pick with a no-op can still win outright
+        # if it is shorter or more even.
         even = round(color_evenness(seq)[0], 6)
-        qkey = (-len(seq), even)
+        n_noop = count_noops(seq, probes)
+        qkey = (-len(seq), even, -n_noop)
         rows.append({
             "variant": i + 1,
             "delta": delta,
@@ -684,6 +702,7 @@ def stage_arena(variants=16, trials=3, seed=11, scale=0.05,
             "key": qkey,
             "qkey": qkey,
             "even": even,
+            "n_noop": n_noop,
             "trials": scores,
             # Gate (1): pass the mutation-rate bar.
             # Gate (2): beat the random floor on REPEATS.
@@ -704,6 +723,7 @@ def stage_arena(variants=16, trials=3, seed=11, scale=0.05,
     macro_prune = None
     written_seq = None
     winner_even = None
+    winner_n_noop = None
     if len(winners) == 1:
         # FOURTH condition (Muse, 2026-11-13, Adrian's call): the
         # winner's pick must fit back into the layer-1 flow, not
@@ -714,6 +734,7 @@ def stage_arena(variants=16, trials=3, seed=11, scale=0.05,
         fitback = {"verdict": fb_verdict, "reason": fb_reason,
                    "seq": winners[0]["seq"]}
         winner_even = winners[0]["even"]
+        winner_n_noop = winners[0]["n_noop"]
         if fb_verdict != "PASS":
             written = None
         else:
@@ -760,6 +781,7 @@ def stage_arena(variants=16, trials=3, seed=11, scale=0.05,
                 written, macro_prune = _macro_prune(written, probes)
                 written_seq = written
                 winner_even = round(color_evenness(written)[0], 6)
+                winner_n_noop = count_noops(written, probes)
         # The race names a sequence, not a net, so no weights move.
     else:
         written = None
@@ -772,12 +794,14 @@ def stage_arena(variants=16, trials=3, seed=11, scale=0.05,
         "last_trials": last_scores,
         "last_seq": last_seq,
         "last_even": last_even,
+        "last_noop": last_noop,
         "last_qkey": last_qkey,
         "bar_min": bar_min,
         "variants": rows,
         "written": written,
         "written_seq": written_seq,
         "winner_even": winner_even,
+        "winner_n_noop": winner_n_noop,
         "macro_prune": macro_prune,
         "race": race,
         "tied_variants": [r["variant"] for r in winners] if len(winners) > 1 else None,

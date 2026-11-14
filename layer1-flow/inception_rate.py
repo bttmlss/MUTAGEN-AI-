@@ -38,7 +38,7 @@ from run_design_b import build_probes, PROBE_TEST_SEEDS
 from expr import normalize
 
 SANDBOX_SEED = 7          # policy init seed AND sampling seed, same in A and B
-N_SEQUENCES = 200  # Step 3 (2026-11-13, Adrian's call): budget 100 -> 200; max repeats 99 -> 199, BAR 0.50 now needs 100 copies
+N_SEQUENCES = 100  # Step 4 (2026-11-13, Adrian's call): budget 200 -> 100; max repeats 199 -> 99, BAR 0.50 now needs 50 copies
 MAX_NEW_PICKS = 5
 YARDSTICK = "fat"
 BATCH_N = 15              # random search stays small; the budget is the sequences

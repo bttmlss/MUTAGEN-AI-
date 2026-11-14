@@ -5,10 +5,14 @@ its wiring into stage_arena as the fourth write-back condition.
 Fit-back only asks whether a pick plugs in and the model still runs.
 Bloat is NOT a fit-back concern (Adrian's correction, 2026-11-13):
 how well a pick plays -- including how compact it is -- is the
-tournament's job, scored by the yardstick, not gated here. So the
-199 winner's pick, which used to fail on BLOATED, now PASSES all
-five checks and the arena writes it back. SEED_M0 is the passing
-control.
+tournament's job, scored by the yardstick, not gated here. The no-op
+is NOT a fit-back concern either (Adrian's call, 2026-11-13): a move
+that runs but never CHANGES the tree is a tournament ranking penalty
+(the last quality-key element, -n_noop), not a fit-back fail.
+Fit-back's DEAD_MOVE is feasibility only -- a move with no legal site
+on any probe. So a pick carrying a Batch 5 no-op now PASSES fit-back,
+while a pick carrying a move with no legal site still FAILs. SEED_M0
+is the passing control.
 """
 import os
 import sys
@@ -46,18 +50,44 @@ def test_winner_199_passes():
           rep["mini_run_champion"], "via", rep["mini_run_via"])
 
 
-def test_dead_move_fails():
-    """A pick that runs forward but carries a Batch 5 no-op fails on
-    DEAD_MOVE. Both no-ops pin the same way."""
+def test_noop_passes_fitback():
+    """A pick that runs forward but carries a Batch 5 no-op now
+    PASSES fit-back (Adrian's call, 2026-11-13): the no-op moved
+    from fit-back into the tournament, where it is a ranking penalty
+    (the last quality-key element), not a block. Both no-ops pin the
+    same way. The pick must clear all five checks, including the
+    mini-run."""
     for dead in ("COMMUTE_ADD", "ASSOCIATE_ADD"):
         seq = ['EXPAND_POW', 'DISTRIBUTE', dead]
         v, reason, rep = fitback_pick(seq, PROBES)
-        check(v == "FAIL", f"{dead} pick should FAIL, got {v}")
-        check(reason == f"DEAD_MOVE: {dead}",
-              f"reason should be DEAD_MOVE: {dead}, got {reason}")
+        check(v == "PASS", f"{dead} pick should PASS, got {v}: {reason}")
         check(("GATE", "pass") in rep["checks"],
               f"{dead} pick should clear the GATE first")
-        print(f"PASS dead_move_fails ({dead}): {reason}")
+        check(("DEAD_MOVE", "pass") in rep["checks"],
+              f"{dead} pick should clear the feasibility-only "
+              f"DEAD_MOVE check")
+        check(rep.get("n_noop") == 1,
+              f"{dead} pick should record n_noop 1, got {rep.get('n_noop')}")
+        print(f"PASS noop_passes_fitback ({dead}): n_noop "
+              f"{rep['n_noop']}, mini-run champion "
+              f"{rep['mini_run_champion']}")
+
+
+def test_infeasible_move_fails():
+    """A pick that runs forward but carries a move with no legal site
+    on any probe still FAILs on DEAD_MOVE (feasibility). ADD_FRAC
+    has no legal site after SEED_M0 on any of the 8 gate probes --
+    the trace stops at it -- so the pick does not plug in. The pick
+    clears the GATE first (SEED_M0's work already gives forward), so
+    the failure is the feasibility check itself, not the gate."""
+    seq = ['EXPAND_POW', 'DISTRIBUTE', 'COLLECT', 'ADD_FRAC']
+    v, reason, rep = fitback_pick(seq, PROBES)
+    check(v == "FAIL", f"infeasible pick should FAIL, got {v}")
+    check(reason == "DEAD_MOVE: ADD_FRAC",
+          f"reason should be DEAD_MOVE: ADD_FRAC, got {reason}")
+    check(("GATE", "pass") in rep["checks"],
+          "infeasible pick should clear the GATE first")
+    print("PASS infeasible_move_fails:", reason)
 
 
 def test_unknown_move_fails():
@@ -108,9 +138,11 @@ def test_arena_writes_back_winner():
     names WINNER_199. That is deliberate: since the nudge became
     relative (2026-11-13, Adrian's call), a fresh net's arena no
     longer names a fit-back-passing 199 winner on its own — at the
-    0.05 default nothing scores, and at 0.27-0.6 the 199 winners carry
-    a dead move (ADD_FRAC/CANCEL_POW) that fit-back correctly blocks.
-    What this test covers is the write-back path, not the nudge.
+    0.05 default nothing scores, and at 0.27 the 199 winners carry
+    ADD_FRAC (no legal site after the earlier moves -- infeasible,
+    still blocked by fit-back) or a no-op (now a tournament ranking
+    penalty, not a block). What this test covers is the write-back
+    path, not the nudge.
     """
     import net_arena as na
     from net_arena import stage_arena
@@ -167,10 +199,11 @@ def test_arena_writes_back_winner():
 
 if __name__ == "__main__":
     test_winner_199_passes()
-    test_dead_move_fails()
+    test_noop_passes_fitback()
+    test_infeasible_move_fails()
     test_unknown_move_fails()
     test_never_runs_fails_gate()
     test_seed_m0_passes()
     test_mini_run_leaves_no_trace()
     test_arena_writes_back_winner()
-    print("FITBACK_PICK 7/7 passed")
+    print("FITBACK_PICK 8/8 passed")

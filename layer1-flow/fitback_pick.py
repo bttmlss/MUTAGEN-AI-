@@ -19,16 +19,29 @@ fit-back only asks whether the pick plugs in and the model still
 runs. How well it plays -- including how compact it is -- is the
 tournament's job, scored by the yardstick, not gated here.
 
+The no-op is NOT checked here either (Adrian's call, 2026-11-13):
+a move that runs but never CHANGES the tree (the Batch 5 no-op)
+is a tournament concern, not a fit-back fail. Fit-back's DEAD_MOVE
+is feasibility only -- a move with no legal site on any probe, so
+the run stops. The no-op count is the LAST element of the arena's
+quality key (-len(seq), even, -n_noop): among picks of the same
+length and evenness, the one with fewer no-ops wins. A pick with a
+no-op can still win outright if it is shorter or more even -- it is
+a ranking penalty, not a block. count_noops (below) is the shared
+helper both fit-back and the arena use, so the detection is the
+same in both places.
+
 fitback_pick(seq, probes) returns (verdict, reason, report).
 Verdict is "PASS" or "FAIL". Cheap checks first; failures
 short-circuit. Checks, in order:
   1. Every move is real and in the algebra VOCAB (50 moves).
   2. Forward + alive on all 8 gate probes (the existing gate).
-  3. No dead moves: every distinct item in the pick must change
-     the tree (a changing step in the apply trace) on at least
-     one probe. A move that only ever appears without changing
-     anything is the Batch 5 no-op; a move that never appears
-     at all is the per-engine dead move. Both are dead weight.
+  3. Feasibility only: every distinct item in the pick must have a
+     legal site (appear in the apply trace) on at least one probe.
+     A move that never appears has no legal site anywhere -- the run
+     stops -- and the pick does not plug in. A move that appears but
+     never CHANGES the tree is a no-op (Batch 5); that is a
+     tournament concern (count_noops, below), NOT a fit-back fail.
   4. Value preserved on the probes (float eval, relative tol).
   5. Mini-run: loop_until_pass with the pick as the parent/base
      names a champion within MINI_RUN_ROUNDS rounds -- the
@@ -57,6 +70,44 @@ FITBACK_ENVS = [
     {v: 19 - i for i, v in enumerate(_VARS)},
     {v: (3 * i + 5) % 19 + 1 for i, v in enumerate(_VARS)},
 ]
+
+
+def _trace_status(traces):
+    """From per-probe apply traces, the pick items that appeared and
+    the pick items that changed. Returns (appeared, changed) as sets
+    of item names. An item appears when it has a step in the trace
+    (it had a legal site and was applied); it changes when one of
+    its steps has changed=True. The two sets are what split the old
+    DEAD_MOVE into its feasibility half (never appeared) and its
+    no-op half (appeared but never changed)."""
+    appeared, changed = set(), set()
+    for pname in GATE_PROBES:
+        for step in traces[pname]["steps"]:
+            appeared.add(step["item"])
+            if step["changed"]:
+                changed.add(step["item"])
+    return appeared, changed
+
+
+def count_noops(seq, probes=None):
+    """Number of distinct no-op items in the pick: items that had a
+    legal site (appeared in the trace) but never CHANGED the tree on
+    any probe. Uses the same probe set and the same fixed probe seeds
+    as fit-back, so the count is the same in both places. A no-op is
+    a tournament ranking penalty (the last quality-key element), not
+    a fit-back fail. Items that never appear at all are infeasible,
+    not no-ops, and are NOT counted here."""
+    seq = tuple(seq)
+    probes = probes if probes is not None else build_probes()
+    cand = MutationFunction(seq=seq, label="count_noops")
+    traces = {
+        pname: cand.apply(probes[pname],
+                          random.Random(PROBE_TEST_SEEDS[pname]))
+        for pname in GATE_PROBES
+    }
+    appeared, changed = _trace_status(traces)
+    return len([m for m in dict.fromkeys(seq)
+                if m in appeared and m not in changed])
 
 
 def _eval_float(node, env):
@@ -140,17 +191,21 @@ def fitback_pick(seq, probes=None):
         traces[pname] = cand.apply(
             probes[pname], random.Random(PROBE_TEST_SEEDS[pname]))
 
-    # --- 3. No dead moves: every distinct item must change the tree
-    # on at least one probe. ---
-    fired = set()
-    for pname in GATE_PROBES:
-        for step in traces[pname]["steps"]:
-            if step["changed"]:
-                fired.add(step["item"])
-    dead = [m for m in dict.fromkeys(seq) if m not in fired]
-    if dead:
-        return fail("DEAD_MOVE", dead[0])
+    # --- 3. Feasibility only (Adrian's call, 2026-11-13): every
+    # distinct item must have a legal site (appear in the trace) on
+    # at least one probe. A move that never appears has no legal
+    # site anywhere -- the run stops -- and the pick does not plug
+    # in. A move that appears but never CHANGES the tree is a no-op
+    # (Batch 5); that is a tournament concern, NOT a fit-back fail,
+    # so it is counted here for the record and left to the arena's
+    # quality key. ---
+    appeared, changed = _trace_status(traces)
+    infeasible = [m for m in dict.fromkeys(seq) if m not in appeared]
+    if infeasible:
+        return fail("DEAD_MOVE", infeasible[0])
     report["checks"].append(("DEAD_MOVE", "pass"))
+    report["n_noop"] = len([m for m in dict.fromkeys(seq)
+                            if m in appeared and m not in changed])
 
     # --- 4. Value preserved on the probes. ---
     for pname in GATE_PROBES:

@@ -30,7 +30,7 @@ from run_design_b import build_probes
 OUT_PATH = "layer1_flow_results.json"
 
 
-def run_flow(rounds=8, variants=16, trials=3, seed=11, scale=0.05):
+def run_flow(rounds=8, variants=16, trials=3, seed=11, scale=0.27):
     probes = build_probes()
     t0 = time.perf_counter()
 

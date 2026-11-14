@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """Tests for the color (distribution) tie-break in stage_arena
 (Adrian's call, 2026-11-13): under the mutation-rate gate, ranking
-among gate-passers is by the quality key (-len(seq), even), where
-even is color_evenness(seq)[0]. A tie on length goes to the more
-even color spread. This is a TIE-BREAKER within quality, not a
+among gate-passers is by the quality key (-len(seq), even, -n_noop),
+where even is color_evenness(seq)[0]. A tie on length goes to the
+more even color spread. This is a TIE-BREAKER within quality, not a
 minimum threshold -- no minimum evenness is required to be eligible.
+The no-op count is the last key element (Adrian's call, 2026-11-13);
+the picks here are no-op-free, so the color tie-break is what
+decides.
 
 _stage_ones and _fitback_check are scripted (monkeypatched) so each
 scenario is deterministic: the ranking is what is under test here,
@@ -69,13 +72,13 @@ def run_arena(scripted):
 
 
 def test_tie_on_repeats_and_length_more_even_wins():
-    """Same repeats (10) AND same length (2), different evenness:
+    """Same repeats (60) AND same length (2), different evenness:
     the more even pick wins outright -- unique winner, no race."""
     scripted = Scripted(
         [(0, [0, 0, 0], FIVE),          # live net
          (0, [0, 0, 0], FIVE)] +        # random floor
-        [(120, [120, 120, 120], UNEVEN),  # variant 1: 120 reps, 2 moves, even 0.0
-         (120, [120, 120, 120], EVEN)] +  # variant 2: 120 reps, 2 moves, even 0.5
+        [(60, [60, 60, 60], UNEVEN),  # variant 1: 60 reps, 2 moves, even 0.0
+         (60, [60, 60, 60], EVEN)] +  # variant 2: 60 reps, 2 moves, even 0.5
         [(0, [0, 0, 0], FIVE)] * 14)    # variants 3-16: 0 reps
     arena = run_arena(scripted)
     check(arena["written"] == 2,
@@ -87,21 +90,21 @@ def test_tie_on_repeats_and_length_more_even_wins():
     check(arena["winner_even"] == 0.5,
           f"winner evenness should be 0.5, got {arena['winner_even']}")
     print("PASS tie_on_repeats_and_length_more_even_wins: "
-          "written variant 2 (120 reps, 2 moves, even 0.5)")
+          "written variant 2 (60 reps, 2 moves, even 0.5)")
 
 
 def test_full_triple_tie_goes_to_race():
-    """Same repeats AND same length AND same evenness: a tie on the
-    full triple goes to the race, as before. A race win names a
-    sequence, not a net, so no weights move."""
+    """Same repeats AND same length AND same evenness AND same no-op
+    count: a tie on the full quality key goes to the race, as before.
+    A race win names a sequence, not a net, so no weights move."""
     scripted = Scripted(
         [(0, [0, 0, 0], FIVE),
          (0, [0, 0, 0], FIVE)] +
-        [(120, [120, 120, 120], EVEN),   # variant 1: 120 reps, 2 moves, even 0.5
-         (120, [120, 120, 120], EVEN)] + # variant 2: same pick, same triple
+        [(60, [60, 60, 60], EVEN),   # variant 1: 60 reps, 2 moves, even 0.5
+         (60, [60, 60, 60], EVEN)] + # variant 2: same pick, same quality key
         [(0, [0, 0, 0], FIVE)] * 14)
     arena = run_arena(scripted)
-    check(arena["race"] is not None, "a full-triple tie should race")
+    check(arena["race"] is not None, "a full quality-key tie should race")
     check(arena["live_updated"] is False,
           "a race win must not move weights")
     print("PASS full_triple_tie_goes_to_race: race path",

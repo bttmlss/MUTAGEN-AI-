@@ -25,7 +25,7 @@ from run_design_b import build_probes
 OUT_PATH = "layer1_sweep_results.json"
 
 
-def run_sweep(generations=30, scale=0.05):
+def run_sweep(generations=30, scale=0.27):
     probes = build_probes()
     parent = tuple(SEED_M0)
     t0 = time.perf_counter()
@@ -139,4 +139,4 @@ def run_sweep(generations=30, scale=0.05):
 
 if __name__ == "__main__":
     run_sweep(int(sys.argv[1]) if len(sys.argv) > 1 else 30,
-              float(sys.argv[2]) if len(sys.argv) > 2 else 0.05)
+              float(sys.argv[2]) if len(sys.argv) > 2 else 0.27)

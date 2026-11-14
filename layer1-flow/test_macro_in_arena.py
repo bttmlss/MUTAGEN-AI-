@@ -34,10 +34,11 @@ TWO = ['EXPAND_POW', 'DISTRIBUTE']
 # (Adrian's call, 2026-11-13) a variant must beat the live net on
 # QUALITY, so the live pick must be worse on quality than the
 # winning variant's pick: FIVE_UNEVEN is 5 moves at even 0.0
-# (quality (-5, 0.0)) vs FIVE at even 0.32 (quality (-5, 0.32));
-# THREE is 3 moves at even 0.0 (quality (-3, 0.0)) vs TWO at
-# quality (-2, 0.0). Scripted repeats are 120 so the variants pass
-# the mutation-rate bar (slope 0.50 at budget 200).
+# (quality (-5, 0.0, 0)) vs FIVE at even 0.32 (quality (-5, 0.32, 0));
+# THREE is 3 moves at even 0.0 (quality (-3, 0.0, 0)) vs TWO at
+# quality (-2, 0.0, 0). Scripted repeats are 60 so the variants pass
+# the mutation-rate bar (slope 0.50 at budget 100). All picks here
+# are no-op-free, so the no-op key element is 0 throughout.
 FIVE_UNEVEN = ['EXPAND_POW', 'DISTRIBUTE', 'EXPAND_POW',
                'DISTRIBUTE', 'EXPAND_POW']
 THREE = ['EXPAND_POW', 'DISTRIBUTE', 'EXPAND_POW']
@@ -101,7 +102,7 @@ def test_unique_winner_pruned():
     scripted = Scripted(
         [(0, [0, 0, 0], FIVE_UNEVEN),   # live net (worse on quality)
          (0, [0, 0, 0], FIVE)] +        # random floor
-        [(120, [120, 120, 120], FIVE)] +  # variant 1: 120 reps, 5 moves
+        [(60, [60, 60, 60], FIVE)] +  # variant 1: 60 reps, 5 moves
         [(0, [0, 0, 0], FIVE)] * 15)    # variants 2-16: 0 reps
     arena = run_arena(scripted)
     check(arena["written"] == 1,
@@ -123,7 +124,7 @@ def test_unique_winner_uncuttable():
     scripted = Scripted(
         [(0, [0, 0, 0], THREE),         # live net (worse on quality)
          (0, [0, 0, 0], TWO)] +         # random floor
-        [(120, [120, 120, 120], TWO)] + # variant 1: 120 reps, 2 moves
+        [(60, [60, 60, 60], TWO)] + # variant 1: 60 reps, 2 moves
         [(0, [0, 0, 0], TWO)] * 15)     # variants 2-16: 0 reps
     arena = run_arena(scripted)
     check(arena["written"] == 1,
@@ -143,8 +144,8 @@ def test_race_winner_pruned():
     scripted = Scripted(
         [(0, [0, 0, 0], FIVE_UNEVEN),   # live net (worse on quality)
          (0, [0, 0, 0], FIVE)] +        # random floor
-        [(120, [120, 120, 120], FIVE),  # variant 1: 120 reps, 5 moves
-         (120, [120, 120, 120], FIVE)] +  # variant 2: same key -> tie
+        [(60, [60, 60, 60], FIVE),  # variant 1: 60 reps, 5 moves
+         (60, [60, 60, 60], FIVE)] +  # variant 2: same key -> tie
         [(0, [0, 0, 0], FIVE)] * 14)    # variants 3-16: 0 reps
     arena = run_arena(scripted, race_winner=FIVE)
     check(arena["written"] == FOUR,
