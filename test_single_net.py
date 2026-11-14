@@ -17,7 +17,7 @@ import numpy as np
 import run_two_engine_fresh_bank as FB
 import run_net_engine as NE
 from moves import MACROS, expand_sequence
-from net_policy import EditPolicy, build_pstate, STATE_DIM
+from net_policy import EditPolicy, build_pstate, N_LEARN, STATE_DIM
 from net_tokens import (TokenBook, Provenance, CLASS_HUE, token_class,
                         unit_token_name, count_units)
 from scorer_rubric import (AXES, MAX_COMBINED_GRADE, axis_grade, combined_grade,
@@ -40,7 +40,7 @@ def test_shape_prediction_form():
     try:
         seq = FB.BASES["m0"]
         sg = NE.shared_grid(seq, probes, bloated)
-        ps = build_pstate(seq, [0.5] * 18, bank, probes, book, shared=sg)
+        ps = build_pstate(seq, [0.5] * N_LEARN, bank, probes, book, shared=sg)
         pol = EditPolicy(seed=7)
         pred = pol.predict_shape(ps, rows=[0, 1, 2, 3])
 
@@ -65,7 +65,7 @@ def test_shape_prediction_form():
         # Verify NetProposer predicts shape BEFORE scorer runs on children
         nprng = np.random.default_rng(42)
         prop = NE.NetProposer(pol, nprng, bank, probes, book, prov, "test")
-        props = prop.propose(seq, 6, [0.5] * 18, "r1:base", 1)
+        props = prop.propose(seq, 6, [0.5] * N_LEARN, "r1:base", 1)
         ok("NetProposer records pre-mutation shape prediction for batch",
            "r1:base" in prop.predictions and len(props) == 6 and "predicted_shape" in props[0][1])
 

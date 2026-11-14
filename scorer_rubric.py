@@ -41,8 +41,8 @@ BAND_REWARDS = {
 
 def score_four_strips(seq, probes, bloated, scorer, shared=None):
     """Computes raw scores across all four strips for a sequence, reusing the
-    21-dim shared grid (A[0:7], C[7:14], D[14:21]) when provided:
-      A: Gate bounty / 7.0 (0..1)
+    3n-dim shared grid (A[0:n], C[n:2n], D[2n:3n], n = probe count) when provided:
+      A: Gate bounty / n (0..1)
       B: Fresh shape transfer score R_B (clamped to 0..1 for rubric grading)
       C: Mean balanced shape-fitness / 100.0 (0..1)
       D: Mean shrink on bloated gate probes (-1..1)
@@ -53,14 +53,15 @@ def score_four_strips(seq, probes, bloated, scorer, shared=None):
     kills = int(info["kills"])
     cells = info["cells"]
 
+    n = len(PROBE_ORDER)
     if shared is not None:
         sh = np.asarray(shared, dtype=float)
-        s_A = float(np.mean(sh[0:7]))
-        s_C = float(np.mean(sh[7:14]))
-        s_D = float(np.mean(sh[14:21]))
+        s_A = float(np.mean(sh[0:n]))
+        s_C = float(np.mean(sh[n:2 * n]))
+        s_D = float(np.mean(sh[2 * n:3 * n]))
     else:
         ev = RMB.evaluate(seq, probes)
-        s_A = float(ev["bounty"]) / 7.0
+        s_A = float(ev["bounty"]) / n
         _, _, per_c = mean_shape_fitness(seq, probes, "BALANCED")
         s_C = float(sum(per_c.values()) / len(per_c)) / 100.0
         shrinks = []

@@ -8,23 +8,23 @@ the net is an ACTOR: at each step it chooses one move from VOCAB,
 and the candidate sequence is built entirely by the net's picks.
 
 Architecture:
-  - ACTION SPACE: the 40 VOCAB moves (27 singles + 13 macros) plus
-    STOP (action 40). STOP ends the build early, so the net can build
+  - ACTION SPACE: the 50 VOCAB moves (39 singles + 11 macros) plus
+    STOP (action 50). STOP ends the build early, so the net can build
     short sequences (needed for lean). STOP is masked at step 0 (a
     sequence needs at least one move). Documented choice: STOP is
-    the 41st action, not a VOCAB move.
-  - STATE: a fixed 47-dim feature vector, all pre-evaluation (the
+    the 51st action, not a VOCAB move.
+  - STATE: a fixed 57-dim feature vector, all pre-evaluation (the
     net never sees a candidate's measured score before picking):
       pos = t / max_len (where the build is)
-      last move one-hot (40 dims; all zeros at t=0)
+      last move one-hot (50 dims; all zeros at t=0)
       distinct moves in the partial sequence / max_len
       expanded singles in the partial sequence / (max_len * 3)
       yardstick flag (0 = fat, 1 = lean)
       base length / 5, base bounty / 4.0, base size / 300
     The base stats are measured once per round (the base is the
     champion, already evaluated); the net conditions on them.
-  - POLICY: a small numpy MLP (47 -> 32 tanh -> 41 logits), softmax
-    over the 41 actions. Starts near-uniform (small random init), so
+  - POLICY: a small numpy MLP (57 -> 32 tanh -> 51 logits), softmax
+    over the 51 actions. Starts near-uniform (small random init), so
     exploration is high before training; training sharpens it.
   - SEQUENCE BUILDING: build_sequence starts from an empty partial
     sequence and appends the net's picks, one per step, up to
@@ -49,7 +49,7 @@ Architecture:
   - CYCLE: fat-then-lean, same as the ABC system. Micro (fatten,
     biggest) -> macro (lean, profit) -> micro -> macro. The lean
     champion becomes the next base. A shadow RANDOM policy (uniform
-    over the 41 actions) builds 3 sequences from the same base in
+    over the 51 actions) builds 3 sequences from the same base in
     each tournament, so every round has a paired net-vs-random
     comparison on the same base (win = net champion beats random
     champion on the yardstick; 0.5 on a tie or when neither passes).
@@ -75,15 +75,15 @@ from marketplace import Marketplace
 from moves import VOCAB, expand_sequence
 from mutation import SEED_M0, DONOR_D0
 
-N_MOVES = len(VOCAB)            # 40
-STOP_IDX = N_MOVES              # 40: the STOP action
-N_ACTIONS = N_MOVES + 1         # 41
+N_MOVES = len(VOCAB)            # 50
+STOP_IDX = N_MOVES              # 50: the STOP action
+N_ACTIONS = N_MOVES + 1         # 51
 MAX_LEN = 5                     # build up to 5 moves (M0 is 3)
 VOCAB_INDEX = {m: i for i, m in enumerate(VOCAB)}
 
-# State layout: pos(1) + last-move one-hot(40) + distinct(1) +
+# State layout: pos(1) + last-move one-hot(50) + distinct(1) +
 # expanded(1) + yardstick(1) + base_len(1) + base_bounty(1) + base_size(1)
-STATE_DIM = 1 + N_MOVES + 1 + 1 + 1 + 1 + 1 + 1   # 47
+STATE_DIM = 1 + N_MOVES + 1 + 1 + 1 + 1 + 1 + 1   # 57
 
 
 def _sample_categorical(rng, probs):
@@ -99,7 +99,7 @@ def _sample_categorical(rng, probs):
 
 
 def state_features(partial, yardstick, base_stats, max_len=MAX_LEN):
-    """Fixed 47-dim state for one build step. partial is the tuple of
+    """Fixed 57-dim state for one build step. partial is the tuple of
     moves built so far; yardstick is 'fat' or 'lean'; base_stats is
     {'len': int, 'bounty': float, 'size': int} for the tournament
     base (measured once per round). All pre-evaluation."""
@@ -132,8 +132,8 @@ def base_stats_of(seq, probes):
 
 
 class MovePickerPolicy:
-    """One net that picks moves: state -> distribution over the 41
-    actions (40 VOCAB moves + STOP). Small numpy MLP, REINFORCE
+    """One net that picks moves: state -> distribution over the 51
+    actions (50 VOCAB moves + STOP). Small numpy MLP, REINFORCE
     with Adam. Starts near-uniform."""
 
     def __init__(self, seed=0, hidden=32, lr=0.02, state_dim=STATE_DIM):
@@ -157,7 +157,7 @@ class MovePickerPolicy:
         return h, logits
 
     def probs(self, state):
-        """Softmax distribution over the 41 actions."""
+        """Softmax distribution over the 51 actions."""
         _, logits = self._forward(np.asarray(state, dtype=float))
         z = logits - logits.max()
         e = np.exp(z)
@@ -165,7 +165,7 @@ class MovePickerPolicy:
 
     def pick(self, state, rng, greedy=False):
         """The net's move choice: argmax (greedy) or a sample from
-        its distribution. Returns an action index 0..40."""
+        its distribution. Returns an action index 0..50."""
         p = self.probs(state)
         if greedy:
             return int(np.argmax(p))
@@ -218,7 +218,7 @@ class MovePickerPolicy:
 
 
 class UniformMovePolicy:
-    """Shadow random baseline: uniform over the 41 actions. Does not
+    """Shadow random baseline: uniform over the 51 actions. Does not
     learn. Used for the paired net-vs-random comparison."""
 
     def probs(self, state):

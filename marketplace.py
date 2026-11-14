@@ -30,7 +30,6 @@ BASE_PRICE = 1.0
 PRICE_STEP = 0.2   # raised 2026-11-05 (was 0.05): Adrian's call, make
                    # the prices rise faster so spamming actually hurts
 
-
 class Marketplace:
     def __init__(self, base=BASE_PRICE, step=PRICE_STEP):
         self.base = base

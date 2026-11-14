@@ -61,8 +61,8 @@ def reward(cells18, kills):
 
 def shared_grid(seq, probes, bloated):
     """One strip per engine's yardstick for the SHARED GRID:
-    A bounty per probe (7) + C shape-fitness per probe (7, /100) + D shrink per bloated probe (7).
-    Returns a (21,) numpy array. Cached by (seq, expanded_seq) across rounds and lines."""
+    A bounty per probe (n) + C shape-fitness per probe (n, /100) + D shrink per bloated probe (n).
+    Returns a (3n,) numpy array, n = probe count. Cached by (seq, expanded_seq) across rounds and lines."""
     seq = tuple(seq)
     ex_seq = tuple(expand_sequence(list(seq)))
     key = (seq, ex_seq)
@@ -159,7 +159,7 @@ class RandomProposer:
 
     def get_shared(self, seq):
         if self.probes is None:
-            return np.zeros(21)
+            return np.zeros(3 * len(PROBE_ORDER))
         if self.bloated is None:
             self.bloated = build_bloated(self.probes)
         return shared_grid(seq, self.probes, self.bloated)

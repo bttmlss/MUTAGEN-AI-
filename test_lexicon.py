@@ -124,9 +124,13 @@ def t_vocab():
     # = 37 VOCAB items.
     # PLUS exp (2026-11-09): EXP_MERGE + EXP_SPLIT + EXP_POW (3 singles,
     # no new macros) — 27 singles + 13 macros = 40 VOCAB items.
-    check(len(MOVE_ORDER) == 27, f"MOVE_ORDER must have 27, got {len(MOVE_ORDER)}")
-    check(len(MACROS) == 13, f"MACROS must have 13, got {len(MACROS)}")
-    check(len(VOCAB) == 40, f"VOCAB must have 40, got {len(VOCAB)}")
+    # Counts moved on since (Batch 5, 2026-11-13: 10 singles, 11 macros;
+    # Batch 6, 2026-11-13: 9 singles): 39 singles + 11 macros = 50
+    # VOCAB items. NOTE: this tree's MACROS is 11 (MACRO2-12); the
+    # 13-macro count belonged to the restart/ tree.
+    check(len(MOVE_ORDER) == 39, f"MOVE_ORDER must have 39, got {len(MOVE_ORDER)}")
+    check(len(MACROS) == 11, f"MACROS must have 11, got {len(MACROS)}")
+    check(len(VOCAB) == 50, f"VOCAB must have 50, got {len(VOCAB)}")
     for m in NEW_MOVES:
         check(m in MOVE_ORDER, f"{m} missing from MOVE_ORDER")
     for m in NEW_MACROS:

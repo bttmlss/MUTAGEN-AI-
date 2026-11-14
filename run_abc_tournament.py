@@ -69,6 +69,8 @@ def run_seed(seed, rounds, base_seq):
                 "lean_size": rec["lean_eval"]["size"],
                 "lean_gate": rec["lean_eval"]["gate_pass"],
                 "lean_bounty": rec["lean_eval"]["total_bounty_6"],
+                "lean_profit": rec["lean_profit"],
+                "lean_avg_cost": rec["lean_avg_cost"],
                 "macro_accuracy": rec["macro"]["accuracy"] if rec["macro"] else None,
             }
             for rec in records
@@ -96,7 +98,8 @@ def main():
             print(f"  round {rec['round']}: fat {rec['fat_champ']} size={rec['fat_size']} "
                   f"gate={rec['fat_gate']} bounty={rec['fat_bounty']} acc={rec['micro_accuracy']} | "
                   f"lean {rec['lean_champ']} size={rec['lean_size']} "
-                  f"gate={rec['lean_gate']} bounty={rec['lean_bounty']} acc={rec['macro_accuracy']}")
+                  f"gate={rec['lean_gate']} bounty={rec['lean_bounty']} "
+                  f"profit={rec['lean_profit']} acc={rec['macro_accuracy']}")
     # Overall summary.
     accs = [r["mean_accuracy"] for r in all_results["runs"] if r["mean_accuracy"] is not None]
     lean_pass = sum(1 for r in all_results["runs"] for rec in r["records"] if rec["lean_gate"])

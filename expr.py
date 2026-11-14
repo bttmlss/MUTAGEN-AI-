@@ -42,6 +42,7 @@ MASK_SPLIT_COEFF = 2048    # Mul with leading Const factor |n| >= 2 (SPLIT_COEFF
 MASK_INVALID = 4096        # Structurally invalid node anywhere in subtree
 MASK_LET = 8192            # Let node (Engine G, coding)
 MASK_IFPOS = 16384         # IfPos node (Engine G, coding)
+MASK_DIV = 32768           # Div node (Batch 5, 2026-11-13)
 
 _VALID_OK = (True, "")
 
@@ -345,7 +346,42 @@ class Call:
 Call._rank = 8
 Call._norm = False
 
-Expr = Union[Const, Var, Add, Mul, Pow, Deriv, Let, IfPos, Call]
+
+@dataclass(frozen=True)
+class Div:
+    """num / den. Exact rational division: Const is int-only, so a
+    non-integer quotient stays a Div node (never a float). A literal
+    zero denominator is invalid (MASK_INVALID), so a tree containing
+    one fails validate() and reads as a kill in the gate, never a
+    crash. (Batch 5, 2026-11-13.)"""
+    num: object
+    den: object
+
+    def __post_init__(self):
+        n, d = self.num, self.den
+        object.__setattr__(self, "_h", hash(("Div", n, d)))
+        nc = 1 + n._nc + d._nc
+        dp1 = 1 + max(n._dp, d._dp)
+        object.__setattr__(self, "_nc", nc)
+        object.__setattr__(self, "_dp", dp1)
+        cmask = n._mask | d._mask
+        smask = MASK_DIV
+        if isinstance(d, Const) and d.n == 0:
+            smask |= MASK_INVALID
+        mask = cmask | smask
+        object.__setattr__(self, "_self_mask", smask)
+        object.__setattr__(self, "_child_mask", cmask)
+        object.__setattr__(self, "_mask", mask)
+        object.__setattr__(self, "_ok", (not (mask & MASK_INVALID)) and nc <= MAX_NODES and dp1 <= MAX_DEPTH)
+
+    def __hash__(self):
+        return self._h
+
+
+Div._rank = 9
+Div._norm = False
+
+Expr = Union[Const, Var, Add, Mul, Pow, Deriv, Let, IfPos, Call, Div]
 
 # Small constant pool for common integers
 _CONST_POOL = {i: Const(i) for i in range(-32, 65)}
@@ -512,6 +548,18 @@ def _normalize_cached(e: Expr) -> Expr:
         res = e if (c is e.cond and t is e.then_br and el is e.else_br) else IfPos(c, t, el)
         object.__setattr__(res, "_norm", True)
         return res
+    if r == 9:
+        # Div: normalize both sides. Fold Div(a, b) -> Const(a//b) only
+        # for an exact integer quotient (never a float). Do NOT fold
+        # Div(a, 1) (DIV_ONE's job) and never touch a zero denominator
+        # (it stays invalid -> kill).
+        n = e.num if e.num._norm else _normalize_cached(e.num)
+        d = e.den if e.den._norm else _normalize_cached(e.den)
+        if n._rank == 0 and d._rank == 0 and d.n != 0 and n.n % d.n == 0:
+            return _const(n.n // d.n)
+        res = e if (n is e.num and d is e.den) else Div(n, d)
+        object.__setattr__(res, "_norm", True)
+        return res
     if r == 3:
         return _norm_mul_tuple(e.factors)
     if r == 2:
@@ -601,6 +649,17 @@ def replace_and_normalize(root: Expr, path: Tuple[int, ...], norm_sub: Expr) -> 
             return root
         args[i] = new_c
         return Call(root.name, tuple(args))
+    if r == 9:
+        # Div: path[0]==0 -> num, path[0]==1 -> den.
+        if i == 0:
+            new_c = replace_and_normalize(root.num, rest, norm_sub)
+            if new_c == root.num and root._norm:
+                return root
+            return normalize(Div(new_c, root.den))
+        new_c = replace_and_normalize(root.den, rest, norm_sub)
+        if new_c == root.den and root._norm:
+            return root
+        return normalize(Div(root.num, new_c))
     raise ValueError(f"path {path} does not descend into {root!r}")
 
 
@@ -640,6 +699,10 @@ def _preorder_rel(root: Expr):
             for i in range(len(node.args) - 1, -1, -1):
                 step = _STEP_TUPLES[i] if i < 512 else (i,)
                 stack.append((step if not path else path + step, node.args[i]))
+        elif nr == 9:
+            # Div: children num (0), den (1).
+            stack.append((_STEP_TUPLES[1] if not path else path + _STEP_TUPLES[1], node.den))
+            stack.append((_STEP_TUPLES[0] if not path else path + _STEP_TUPLES[0], node.num))
     return tuple(out)
 
 
@@ -686,6 +749,16 @@ def _nodes_with_mask(root: Expr, req_mask: int):
                         out.append((step + p if p else step, n))
     elif nr == 8:
         for i, c in enumerate(root.args):
+            if c._mask & req_mask:
+                step = _STEP_TUPLES[i]
+                if not (c._child_mask & req_mask):
+                    out.append((step, c))
+                else:
+                    for p, n in _nodes_with_mask(c, req_mask):
+                        out.append((step + p if p else step, n))
+    elif nr == 9:
+        # Div: children num (0), den (1).
+        for i, c in enumerate((root.num, root.den)):
             if c._mask & req_mask:
                 step = _STEP_TUPLES[i]
                 if not (c._child_mask & req_mask):
@@ -745,6 +818,10 @@ def replace_at_path(root: Expr, path: Tuple[int, ...], new_sub: Expr) -> Expr:
         args = list(root.args)
         args[i] = replace_at_path(args[i], rest, new_sub)
         return Call(root.name, tuple(args))
+    if r == 9:
+        if i == 0:
+            return Div(replace_at_path(root.num, rest, new_sub), root.den)
+        return Div(root.num, replace_at_path(root.den, rest, new_sub))
     raise ValueError(f"path {path} does not descend into {root!r}")
 
 
@@ -795,6 +872,8 @@ def _symbols_frozenset(e: Expr) -> frozenset:
         for arg in e.args:
             out |= _symbols_frozenset(arg)
         return frozenset(out)
+    if r == 9:
+        return _symbols_frozenset(e.num) | _symbols_frozenset(e.den)
     raise TypeError(f"not an expression: {e!r}")
 
 
@@ -876,6 +955,13 @@ def _validate_uncached(e: Expr) -> Tuple[bool, str]:
                 if not ok:
                     return False, why
             return True, ""
+        if r == 9:
+            if isinstance(e.den, Const) and e.den.n == 0:
+                return False, "division by zero"
+            ok, why = validate(e.num)
+            if not ok:
+                return False, why
+            return validate(e.den)
         return False, f"unknown node type {type(e)!r}"
     except Exception as exc:
         return False, f"validation raised {exc!r}"
@@ -908,6 +994,14 @@ def render(e: Expr) -> str:
                 f"else {render(e.else_br)}")
     if r == 8:
         return f"{e.name}({', '.join(render(arg) for arg in e.args)})"
+    if r == 9:
+        n = render(e.num)
+        d = render(e.den)
+        if e.num._rank in (2, 3, 9):
+            n = f"({n})"
+        if e.den._rank in (2, 3, 9):
+            d = f"({d})"
+        return f"{n}/{d}"
     if r == 3:
         return "*".join(
             f"({render(f)})" if f._rank == 2 else render(f)
@@ -1010,6 +1104,8 @@ def substitute(e: Expr, var: str, val: Expr) -> Expr:
                                substitute(e.else_br, var, val)))
     if r == 8:
         return normalize(Call(e.name, tuple(substitute(arg, var, val) for arg in e.args)))
+    if r == 9:
+        return normalize(Div(substitute(e.num, var, val), substitute(e.den, var, val)))
     raise TypeError(f"not an expression: {e!r}")
 def differentiate(e: Expr, var: str) -> Expr:
     """Symbolic d/dvar of a polynomial expression (Const/Var/Add/Mul/Pow/Deriv)."""
@@ -1077,4 +1173,16 @@ def differentiate(e: Expr, var: str) -> Expr:
             return IfPos(norm_add([a, norm_mul([_CM1, b])]), db, da)
         if n == "max":      # b only when b > a
             return IfPos(norm_add([b, norm_mul([_CM1, a])]), db, da)
+    if r == 9:
+        # Quotient rule: d/dv (a/b) = (a'b - a*b') / b^2. Exact:
+        # the numerator is built with norm_add/norm_mul and the
+        # denominator is Pow(b, 2); no floats anywhere. (Batch 5.)
+        a, b = e.num, e.den
+        da, db = differentiate(a, var), differentiate(b, var)
+        if da._rank == 0 and da.n == 0 and db._rank == 0 and db.n == 0:
+            return _C0
+        num = norm_add([norm_mul([da, b]), norm_mul([_CM1, norm_mul([a, db])])])
+        if num._rank == 0:
+            return _C0
+        return normalize(Div(num, Pow(b, 2)))
     raise TypeError(f"cannot differentiate: {e!r}")

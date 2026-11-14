@@ -33,6 +33,24 @@ _SINGLE_CLASS = {
     "COLLECT": "COLLECT", "COMBINE_POW": "COLLECT",
     "ADD_CANCEL": "PAD", "SPLIT_COEFF": "PAD",
     "DERIV_EXPAND": "EXPAND",
+    # Batch 5 (2026-11-13): reorder/regroup moves change nothing
+    # (PAD); COMPLETE_SQUARE factors a quadratic into a square form;
+    # POW_ONE / CANCEL_COMMON / DIV_ONE / MERGE_DIV simplify or
+    # combine (COLLECT); SPLIT_DIV expands one fraction into a sum.
+    "COMMUTE_ADD": "PAD", "COMMUTE_MUL": "PAD",
+    "ASSOCIATE_ADD": "PAD", "ASSOCIATE_MUL": "PAD",
+    "COMPLETE_SQUARE": "FACTOR",
+    "POW_ONE": "COLLECT",
+    "SPLIT_DIV": "EXPAND", "CANCEL_COMMON": "COLLECT",
+    "DIV_ONE": "COLLECT", "MERGE_DIV": "COLLECT",
+    # Batch 6 (2026-11-13): FACTOR_COMMON pulls a factor out
+    # (FACTOR); DIV_POW_EXPAND / SPLIT_DENOM expand a fraction
+    # (EXPAND); the rest simplify or combine fractions (COLLECT).
+    "FACTOR_COMMON": "FACTOR",
+    "DIV_POW_EXPAND": "EXPAND", "SPLIT_DENOM": "EXPAND",
+    "REDUCE_FRAC": "COLLECT", "CANCEL_POW": "COLLECT",
+    "MUL_FRAC": "COLLECT", "FLIP_DIV": "COLLECT",
+    "ADD_FRAC": "COLLECT", "ZERO_DIV": "COLLECT",
 }
 CLASS_HUE = {"EXPAND": 0.07, "FACTOR": 0.58, "COLLECT": 0.33, "PAD": 0.0,
              "MACRO": 0.80, "BANK": 0.13}          # orange, blue, green, grey, violet, gold

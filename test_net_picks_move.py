@@ -42,12 +42,12 @@ def check(name, cond, info=""):
 
 
 def t1_policy_distribution():
-    """The net's policy outputs a valid distribution over the 41
-    actions (40 VOCAB moves + STOP): sums to 1, all non-negative."""
+    """The net's policy outputs a valid distribution over the 51
+    actions (50 VOCAB moves + STOP): sums to 1, all non-negative."""
     pol = MovePickerPolicy(seed=11)
     bstats = base_stats_of(M0, PROBES)
     state = state_features((), "fat", bstats)
-    assert len(state) == 47, f"state dim {len(state)} != 47"
+    assert len(state) == 57, f"state dim {len(state)} != 57"
     p = pol.probs(state)
     check("t1_policy_distribution",
           len(p) == N_ACTIONS and abs(float(p.sum()) - 1.0) < 1e-9
@@ -166,14 +166,14 @@ def t5_cycle_runs_lean_passes():
 
 
 def t6_state_features():
-    """State features are the documented 47 dims and change with the
+    """State features are the documented 57 dims and change with the
     build: position grows, the last-move one-hot tracks the last
     pick, the yardstick flag differs between fat and lean."""
     bstats = base_stats_of(M0, PROBES)
     s0 = state_features((), "fat", bstats)
     s1 = state_features(("EXPAND_POW",), "fat", bstats)
     s1_lean = state_features(("EXPAND_POW",), "lean", bstats)
-    check("t6_state_dim", len(s0) == 47, f"dim={len(s0)}")
+    check("t6_state_dim", len(s0) == 57, f"dim={len(s0)}")
     check("t6_state_position_grows", s1[0] > s0[0],
           f"pos {s0[0]:.2f} -> {s1[0]:.2f}")
     check("t6_state_last_move_onehot",

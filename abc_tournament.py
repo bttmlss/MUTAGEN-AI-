@@ -114,11 +114,8 @@ from moves import VOCAB
 from mutation import MutationFunction, generate_batch, SEED_M0, DONOR_D0
 from net_policy import EditPolicy, build_pstate
 from net_tokens import TokenBook
-from run_crunch import STOCK_MACROS
 from run_design_b import (PROBE_ORDER, PROBE_ORDER_6, PROBE_TEST_SEEDS,
                           build_probes, test_on_all)
-
-import run_net_engine as _RNE  # build_bloated, shared_grid, Scorer, TRAIN_*
 
 GATE_PROBES = list(PROBE_ORDER_6)  # 8 probes: the gate
 SHRINK_FULL = 0.20  # a 20% size reduction is full marks (10) on D; single-move drops shrink ~3-10%
@@ -196,12 +193,14 @@ class TournamentPredictor:
         self.probes = probes
         self.book = book if book is not None else TokenBook()
         self.bank = bank if bank is not None else MacroBank(cap=8)
+        import run_net_engine as _RNE
         self.bloated = _RNE.build_bloated(probes)
         self.scorer = scorer  # Scorer (run_net_engine) for the base's 19-cell context; built lazily
         self._scorer_shapes = None
 
     def _get_scorer(self, seed=11):
         if self.scorer is None:
+            import run_net_engine as _RNE
             srng = random.Random(1000 + seed)
             used = set()
             shapes = _RNE.draw_shapes_by_block(srng, _RNE.TRAIN_BLOCKS, 2, used, _RNE.TRAIN_POOL)
@@ -213,6 +212,7 @@ class TournamentPredictor:
         (gate pass + family rates) and 24-cell shared grid."""
         scorer = self._get_scorer()
         cells18 = scorer.info(tuple(base_seq))["cells"]
+        import run_net_engine as _RNE
         shared = _RNE.shared_grid(tuple(base_seq), self.probes, self.bloated)
         return cells18, shared
 
@@ -607,7 +607,7 @@ def run_fat_lean_cycle(base_seq, predictor, probes, donor_seq, rng,
         fat_eval = evaluate_candidate(fat_champ, probes, label=f"{label}-r{rno}-fat")
         # MACRO: lean the fattest champion (profit ranking, banked macro in play).
         macros = macro_candidates(fat_champ, k=3, bank=bank,
-                                  stock_macros=STOCK_MACROS)
+                                  stock_macros=None)
         if len(macros) == 3:
             macro = tournament.run(fat_champ, macros, "lean", label=f"{label}-r{rno}-macro")
             lean_champ = macro["winner_seq"] if macro["winner_seq"] is not None else fat_champ

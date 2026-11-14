@@ -20,6 +20,7 @@ nested Let shadows an enclosing binding. A violation is a Code Kill.
 
 Engine G (2026-11-09, Muse-built, Adrian's go).
 """
+import math
 import re
 
 from expr import Add, Call, Const, Deriv, IfPos, Let, Mul, Pow, Var, differentiate, normalize, preorder_nodes, substitute
@@ -61,7 +62,7 @@ def eval_prog(node, env):
         c = eval_prog(node.cond, env)
         return eval_prog(node.then_br if c > 0 else node.else_br, env)
     if r == 8:
-        functions = {"float": float, "round": round, "min": min, "max": max}
+        functions = {"float": float, "round": round, "min": min, "max": max, "exp": math.exp}
         if node.name not in functions:
             raise TypeError(f"unsupported Call function {node.name!r}")
         return functions[node.name](*(eval_prog(arg, env) for arg in node.args))

@@ -3,11 +3,13 @@
 OPT-IN application policies (skip-illegal, novelty-guided choice).
 """
 import itertools
+import math
 import random
 from functools import lru_cache
 
-from expr import (Add, Call, Const, IfPos, Let, Mul, Pow, Var, MAX_EXP, _C0, _CM1, _const, _var,
+from expr import (Add, Call, Const, Div, IfPos, Let, Mul, Pow, Var, MAX_EXP, _C0, _CM1, _const, _var,
                   MASK_ADD, MASK_MUL, MASK_POW, MASK_DERIV, MASK_LET, MASK_IFPOS,
+                  MASK_DIV,
                   MASK_EXP_POW, MASK_DISTRIBUTE, MASK_POW_PROD, MASK_POW_POW,
                   MASK_EXP_SQ, MASK_EXP_PROD, MASK_EXP_SQ_PROD, MASK_SPLIT_COEFF,
                   _nodes_with_mask, _factor_tokens_tuple, _symbols_frozenset,
@@ -21,6 +23,8 @@ from moves import (MACROS, _SITES, _params_for, _add_cancel_candidates,
                    _deriv_merge_pairs, _deriv_lift_info, _deriv_term_info,
                    _cse_candidates, _branch_hoist_common, _fresh_let_name,
                    _remove_one, _replace_subtree,
+                   _factor_common_gcd, _cancel_pow_info,
+                   _mul_frac_pairs, _add_frac_pairs,
                    expand_sequence)
 
 MOVE_REQ_MASK = {
@@ -49,6 +53,27 @@ MOVE_REQ_MASK = {
     "BRANCH_FOLD": MASK_IFPOS,
     "EXP_MERGE": MASK_MUL,
     "EXP_POW": MASK_POW,
+    # Batch 5 (2026-11-13).
+    "COMMUTE_ADD": MASK_ADD,
+    "COMMUTE_MUL": MASK_MUL,
+    "ASSOCIATE_ADD": MASK_ADD,
+    "ASSOCIATE_MUL": MASK_MUL,
+    "COMPLETE_SQUARE": MASK_ADD,
+    "POW_ONE": MASK_POW,
+    "SPLIT_DIV": MASK_DIV,
+    "CANCEL_COMMON": MASK_DIV,
+    "DIV_ONE": MASK_DIV,
+    "MERGE_DIV": MASK_ADD,
+    # Batch 6 (2026-11-13).
+    "FACTOR_COMMON": MASK_ADD,
+    "REDUCE_FRAC": MASK_DIV,
+    "CANCEL_POW": MASK_DIV,
+    "DIV_POW_EXPAND": MASK_POW,
+    "SPLIT_DENOM": MASK_DIV,
+    "MUL_FRAC": MASK_MUL,
+    "FLIP_DIV": MASK_DIV,
+    "ADD_FRAC": MASK_ADD,
+    "ZERO_DIV": MASK_DIV,
 }
 
 _EXACT_MASK_MOVES = {
@@ -411,6 +436,119 @@ def apply_unchecked(root, move, k, p):
     elif move == "EXP_POW":
         # (exp(a))^n -> exp(n*a). Same rewrite as moves.apply_step.
         norm_sub = Call("exp", (norm_mul((_const(site.exp), site.base.args[0])),))
+    elif move == "COMMUTE_ADD":
+        # Swap adjacent terms. NOTE: norm_add re-sorts, so the result
+        # is the original tree (a legal no-op; see moves._commute_add_sites).
+        terms = list(site.terms)
+        terms[p], terms[p + 1] = terms[p + 1], terms[p]
+        norm_sub = norm_add(tuple(terms))
+    elif move == "COMMUTE_MUL":
+        # Swap adjacent factors. NOTE: norm_mul re-sorts (legal no-op).
+        factors = list(site.factors)
+        factors[p], factors[p + 1] = factors[p + 1], factors[p]
+        norm_sub = norm_mul(tuple(factors))
+    elif move == "ASSOCIATE_ADD":
+        # Regroup at split p. NOTE: norm_add flattens (legal no-op).
+        left = site.terms[:p + 1]
+        right = site.terms[p + 1:]
+        l = norm_add(left) if len(left) > 1 else left[0]
+        r = norm_add(right) if len(right) > 1 else right[0]
+        norm_sub = norm_add((l, r))
+    elif move == "ASSOCIATE_MUL":
+        # Regroup at split p. NOTE: norm_mul flattens (legal no-op).
+        left = site.factors[:p + 1]
+        right = site.factors[p + 1:]
+        l = norm_mul(left) if len(left) > 1 else left[0]
+        r = norm_mul(right) if len(right) > 1 else right[0]
+        norm_sub = norm_mul((l, r))
+    elif move == "COMPLETE_SQUARE":
+        # x^2 + b*x -> (x + b/2)^2 - (b/2)^2, b even. Exact.
+        x, b = _params_for(move, site)[p]
+        half = b // 2
+        norm_sub = norm_add((norm_pow(norm_add((x, _const(half))), 2),
+                             _const(-(half * half))))
+    elif move == "POW_ONE":
+        # x^1 -> x.
+        norm_sub = site.base
+    elif move == "SPLIT_DIV":
+        # (a+b)/c -> a/c + b/c.
+        norm_sub = norm_add(tuple(Div(t, site.den) for t in site.num.terms))
+    elif move == "CANCEL_COMMON":
+        # (a*b)/a -> b: drop the first factor equal to the denominator.
+        factors = list(site.num.factors)
+        factors.remove(site.den)
+        norm_sub = norm_mul(tuple(factors))
+    elif move == "DIV_ONE":
+        # a/1 -> a.
+        norm_sub = site.num
+    elif move == "MERGE_DIV":
+        # a/c + b/c -> (a+b)/c.
+        den = _params_for(move, site)[p]
+        nums, rest = [], []
+        for t in site.terms:
+            if isinstance(t, Div) and t.den == den:
+                nums.append(t.num)
+            else:
+                rest.append(t)
+        new_terms = rest + [Div(norm_add(tuple(nums)), den)]
+        norm_sub = norm_add(tuple(new_terms)) if len(new_terms) > 1 else new_terms[0]
+    elif move == "FACTOR_COMMON":
+        # 2x+4 -> 2(x+2). Same rewrite as moves.apply_step.
+        g = _factor_common_gcd(site)
+        new_terms = []
+        for t in site.terms:
+            c, mon = split_term(t)
+            nc = c // g
+            new_terms.append(norm_mul((_const(nc),) + mon)
+                             if mon else _const(nc))
+        norm_sub = norm_mul((_const(g), norm_add(tuple(new_terms))))
+    elif move == "REDUCE_FRAC":
+        # 6/4 -> 3/2. Same rewrite as moves.apply_step.
+        a, b = site.num.n, site.den.n
+        g = math.gcd(abs(a), abs(b))
+        norm_sub = Div(_const(a // g), _const(b // g))
+    elif move == "CANCEL_POW":
+        # x^3/x^2 -> x, x^3/x -> x^2. norm_pow collapses Pow(b, 1).
+        b, n, m = _cancel_pow_info(site)
+        norm_sub = norm_pow(b, n - m)
+    elif move == "DIV_POW_EXPAND":
+        # (x/2)^2 -> x^2/4. Same rewrite as moves.apply_step.
+        norm_sub = Div(norm_pow(site.base.num, site.exp),
+                       norm_pow(site.base.den, site.exp))
+    elif move == "SPLIT_DENOM":
+        # x/(2*y) -> (x/2)/y. p picks the denominator factor.
+        factors = site.den.factors
+        f = factors[p]
+        rest = factors[:p] + factors[p + 1:]
+        den2 = norm_mul(rest) if len(rest) > 1 else rest[0]
+        norm_sub = Div(Div(site.num, f), den2)
+    elif move == "MUL_FRAC":
+        # (x/2)*(y/3) -> (x*y)/6. Same rewrite as moves.apply_step.
+        i, j = _site_params("MUL_FRAC", site)[p]
+        di, dj = site.factors[i], site.factors[j]
+        merged = Div(norm_mul((di.num, dj.num)), norm_mul((di.den, dj.den)))
+        rest = [f for k, f in enumerate(site.factors)
+                if k != i and k != j]
+        factors = rest + [merged]
+        norm_sub = norm_mul(tuple(factors)) if len(factors) > 1 else factors[0]
+    elif move == "FLIP_DIV":
+        # 1/(x/2) -> 2/x. Same rewrite as moves.apply_step.
+        norm_sub = Div(site.den.den, site.den.num)
+    elif move == "ADD_FRAC":
+        # x/2 + y/3 -> (3x+2y)/6. Same rewrite as moves.apply_step.
+        i, j = _site_params("ADD_FRAC", site)[p]
+        di, dj = site.terms[i], site.terms[j]
+        num = norm_add((norm_mul((di.num, dj.den)),
+                        norm_mul((dj.num, di.den))))
+        den = norm_mul((di.den, dj.den))
+        combined = Div(num, den)
+        rest = [t for k, t in enumerate(site.terms)
+                if k != i and k != j]
+        terms = rest + [combined]
+        norm_sub = norm_add(tuple(terms)) if len(terms) > 1 else terms[0]
+    elif move == "ZERO_DIV":
+        # 0/x -> 0.
+        norm_sub = _C0
     else:
         raise ValueError(f"unknown move {move}")
     return replace_and_normalize(root, path, norm_sub)

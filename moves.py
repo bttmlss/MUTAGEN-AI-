@@ -28,7 +28,18 @@ GROUP_FACTOR (0 hits), two-variable non-square quadratics (0 hits),
 EXPAND_CUBE / Pow(Add,3) (0 hits), combining powers of the same base
 with different exponents (0 hits, even though COMBINE_POW does not
 handle x^2*x^3), non-monic quadratics (0 hits), conjugate products
-(9 hits, but already covered by EXPAND_PRODUCT).
+(9 hits, but already covered by EXPAND_PRODUCT). PLUS the lexicon
+sixth batch (2026-11-13): 6 core + 3 stretch division/fraction
+singles (FACTOR_COMMON, REDUCE_FRAC, CANCEL_POW, DIV_POW_EXPAND,
+SPLIT_DENOM, MUL_FRAC, FLIP_DIV, ADD_FRAC, ZERO_DIV) — 39 singles +
+11 macros total. Batch 6 is "more moves" on the existing Div node:
+every move proved to fire on a real normalized tree (the Batch 5
+lesson — no dead weight). The shared-Var/factor half of
+FACTOR_COMMON is already FACTOR, so FACTOR_COMMON ships as the
+numeric-GCD half only (2x+4 -> 2(x+2)). POW_ZERO / MUL_ONE /
+ADD_ZERO not added: normalize collapses MUL_ONE and ADD_ZERO, and
+Pow(x, 0) survives normalize but no move or probe ever builds it, so
+POW_ZERO would be unreachable dead weight.
 
 Semantics mirror the old stage0_audit move layer (same site/param
 numbering: k = index into that move's site list in preorder, p =
@@ -50,6 +61,7 @@ from expr import (
     Call,
     Const,
     Deriv,
+    Div,
     IfPos,
     Let,
     Mul,
@@ -86,16 +98,30 @@ MOVE_ORDER = (
     "FACTOR_SQUARE",
     "EXPAND_PRODUCT",
     "EXPAND_SQUARE_PROD",
-    "DERIV_EXPAND",
-    "DERIV_MERGE",
-    "DERIV_LIFT",
-    "INLINE_LET",
-    "EXTRACT_CSE",
-    "BRANCH_HOIST",
-    "BRANCH_FOLD",
     "EXP_MERGE",
     "EXP_SPLIT",
     "EXP_POW",
+    # Batch 5 (2026-11-13): 6 pure-algebra singles + 4 division singles.
+    "COMMUTE_ADD",
+    "COMMUTE_MUL",
+    "ASSOCIATE_ADD",
+    "ASSOCIATE_MUL",
+    "COMPLETE_SQUARE",
+    "POW_ONE",
+    "SPLIT_DIV",
+    "CANCEL_COMMON",
+    "DIV_ONE",
+    "MERGE_DIV",
+    # Batch 6 (2026-11-13): 6 core + 3 stretch division/fraction singles.
+    "FACTOR_COMMON",
+    "REDUCE_FRAC",
+    "CANCEL_POW",
+    "DIV_POW_EXPAND",
+    "SPLIT_DENOM",
+    "MUL_FRAC",
+    "FLIP_DIV",
+    "ADD_FRAC",
+    "ZERO_DIV",
 )
 
 SINGLES = set(MOVE_ORDER)
@@ -112,22 +138,29 @@ MACROS = {
     "MACRO10": ("FACTOR_SQUARE", "EXPAND_POW"),
     "MACRO11": ("EXPAND_PRODUCT", "COLLECT"),
     "MACRO12": ("EXPAND_SQUARE_PROD", "COLLECT"),
-    "MACRO13": ("DERIV_MERGE", "DERIV_EXPAND"),
-    "MACRO14": ("DERIV_LIFT", "DERIV_MERGE", "DERIV_EXPAND"),
 }
 
 VOCAB = tuple(MOVE_ORDER) + tuple(MACROS.keys())
+
+# Algebra only. Calculus and coding moves are not in this vocabulary.
+DRAW_BANK = VOCAB
 
 # NEW_MOVES (2026-11-05, "reward valid sequences" fix): the Batch 2/3/4
 # singles. A sequence/macro "contains a new move" if its EXPANDED
 # singles (via expand_sequence) contain any of these. Used by the
 # new-move exception in macro_bank.verify_combo (fire-rate floor) and
 # run_macro_bank.evaluate (macro-gate threshold).
+# PLUS Batch 5 (2026-11-13): the 10 new singles, same exception.
+# PLUS Batch 6 (2026-11-13): the 9 new singles, same exception.
 NEW_MOVES = frozenset({"POW_PRODUCT", "POW_POW", "EXPAND_SQUARE", "FACTOR_SQUARE",
                        "EXPAND_PRODUCT", "EXPAND_SQUARE_PROD",
-                       "DERIV_MERGE", "DERIV_LIFT",
-                       "INLINE_LET", "EXTRACT_CSE", "BRANCH_HOIST", "BRANCH_FOLD",
-                       "EXP_MERGE", "EXP_SPLIT", "EXP_POW"})
+                       "EXP_MERGE", "EXP_SPLIT", "EXP_POW",
+                       "COMMUTE_ADD", "COMMUTE_MUL", "ASSOCIATE_ADD",
+                       "ASSOCIATE_MUL", "COMPLETE_SQUARE", "POW_ONE",
+                       "SPLIT_DIV", "CANCEL_COMMON", "DIV_ONE", "MERGE_DIV",
+                       "FACTOR_COMMON", "REDUCE_FRAC", "CANCEL_POW",
+                       "DIV_POW_EXPAND", "SPLIT_DENOM", "MUL_FRAC",
+                       "FLIP_DIV", "ADD_FRAC", "ZERO_DIV"})
 
 Action = Tuple[str, int, int]  # (move name, site index k, param index p)
 
@@ -571,6 +604,243 @@ def _exp_pow_sites(root):
             and node.base.name == "exp" and node.exp >= 2]
 
 
+# ------------------------------------------------------- batch 5 moves (2026-11-13)
+def _commute_add_sites(root):
+    # An Add with >= 2 terms: swap two adjacent terms. NOTE: normalize
+    # sorts terms by sort_key, so the swapped tree normalizes back to
+    # the original -- this move fires but never changes the tree
+    # (changed=False). A legal no-op, kept because the batch asked
+    # for reorder moves; the net can pick it but it cannot move the
+    # equation forward.
+    return [(path, node) for path, node in preorder_nodes(root)
+            if isinstance(node, Add)]
+
+
+def _commute_mul_sites(root):
+    # Same as COMMUTE_ADD, for products (normalize sorts factors).
+    return [(path, node) for path, node in preorder_nodes(root)
+            if isinstance(node, Mul)]
+
+
+def _associate_add_sites(root):
+    # An Add with >= 3 terms: regroup (a+b)+c -> a+(b+c). NOTE:
+    # normalize flattens nested Adds, so the regrouped tree
+    # normalizes back to the original -- a legal no-op (see
+    # COMMUTE_ADD).
+    return [(path, node) for path, node in preorder_nodes(root)
+            if isinstance(node, Add) and len(node.terms) >= 3]
+
+
+def _associate_mul_sites(root):
+    # Same as ASSOCIATE_ADD, for products (normalize flattens nested Muls).
+    return [(path, node) for path, node in preorder_nodes(root)
+            if isinstance(node, Mul) and len(node.factors) >= 3]
+
+
+def _complete_square_pairs(site):
+    """[(x, b)] for COMPLETE_SQUARE: the site is an Add of exactly 2
+    terms forming a monic quadratic x^2 + b*x with b even and nonzero
+    (Const is int-only, so b/2 must stay an integer). Sorted by
+    (sort_key(x), b)."""
+    if len(site.terms) != 2:
+        return []
+    x = None
+    b = None
+    for t in site.terms:
+        c, mon = split_term(t)
+        if len(mon) == 1 and isinstance(mon[0], Pow) and mon[0].exp == 2 \
+                and isinstance(mon[0].base, Var) and c == 1:
+            if x is not None:
+                return []
+            x = mon[0].base
+        elif len(mon) == 1 and isinstance(mon[0], Var) and c != 0:
+            if b is not None:
+                return []
+            b = (mon[0], c)
+        else:
+            return []
+    if x is None or b is None:
+        return []
+    if b[0] != x:
+        return []
+    if b[1] % 2 != 0:
+        return []
+    return [(x, b[1])]
+
+
+def _complete_square_sites(root):
+    return [(path, node) for path, node in preorder_nodes(root)
+            if isinstance(node, Add) and _complete_square_pairs(node)]
+
+
+def _pow_one_sites(root):
+    # A Pow with exponent 1. NOTE: normalize collapses Pow(x, 1) to x,
+    # so no normalized tree ever contains this site -- the move is
+    # vacuous on every tree the loop actually sees. It only fires on
+    # hand-built unnormalized trees.
+    return [(path, node) for path, node in preorder_nodes(root)
+            if isinstance(node, Pow) and node.exp == 1]
+
+
+def _split_div_sites(root):
+    # A Div whose numerator is an Add with >= 2 terms: (a+b)/c ->
+    # a/c + b/c.
+    return [(path, node) for path, node in preorder_nodes(root)
+            if isinstance(node, Div) and isinstance(node.num, Add)
+            and len(node.num.terms) >= 2]
+
+
+def _cancel_common_sites(root):
+    # A Div whose numerator is a Mul containing the denominator as an
+    # exact factor: (a*b)/a -> b.
+    return [(path, node) for path, node in preorder_nodes(root)
+            if isinstance(node, Div) and isinstance(node.num, Mul)
+            and node.den in node.num.factors]
+
+
+def _div_one_sites(root):
+    # A Div with denominator 1: a/1 -> a.
+    return [(path, node) for path, node in preorder_nodes(root)
+            if isinstance(node, Div) and isinstance(node.den, Const)
+            and node.den.n == 1]
+
+
+def _merge_div_pairs(site):
+    """[den] for MERGE_DIV: denominators shared by >= 2 Div terms of
+    an Add (a/c + b/c -> (a+b)/c). Sorted by sort_key."""
+    dens = {}
+    for t in site.terms:
+        if isinstance(t, Div):
+            dens[t.den] = dens.get(t.den, 0) + 1
+    return sorted([d for d, cnt in dens.items() if cnt >= 2], key=sort_key)
+
+
+def _merge_div_sites(root):
+    return [(path, node) for path, node in preorder_nodes(root)
+            if isinstance(node, Add) and _merge_div_pairs(node)]
+
+
+# ------------------------------------------------------- batch 6 moves (2026-11-13)
+def _factor_common_gcd(site):
+    """GCD of all term coefficients of an Add, or None if <= 1.
+    The shared-Var/factor half of factoring a sum is already FACTOR
+    (which pulls one shared token); this is the numeric half only:
+    2x+4 -> 2(x+2). FACTOR has no site on 2x+4 (the tokens 2 and 4
+    differ), so the two moves are disjoint there."""
+    g = 0
+    for t in site.terms:
+        c, _mon = split_term(t)
+        g = math.gcd(g, abs(c))
+    return g if g > 1 else None
+
+
+def _factor_common_sites(root):
+    return [(path, node) for path, node in preorder_nodes(root)
+            if isinstance(node, Add) and _factor_common_gcd(node) is not None]
+
+
+def _reduce_frac_sites(root):
+    # A Div of two Consts with gcd > 1 that normalize does NOT fold
+    # (b does not divide a): 6/4 -> 3/2. Div(4,2) folds to 2, so it
+    # never reaches a site. b == 0 is invalid, never in a valid tree.
+    sites = []
+    for path, node in preorder_nodes(root):
+        if isinstance(node, Div) and isinstance(node.num, Const) \
+                and isinstance(node.den, Const) and node.den.n != 0:
+            a, b = node.num.n, node.den.n
+            if math.gcd(abs(a), abs(b)) > 1 and a % b != 0:
+                sites.append((path, node))
+    return sites
+
+
+def _cancel_pow_info(site):
+    """(base, n, m) for CANCEL_POW, or None. Numerator Pow(b, n),
+    n >= 2; denominator Pow(b, m) with 1 <= m < n, or the base b
+    itself (m == 1). The division version of COMBINE_POW (which
+    only handles products); CANCEL_COMMON needs a Mul numerator,
+    so the two are disjoint."""
+    if not isinstance(site.num, Pow) or site.num.exp < 2:
+        return None
+    b, n = site.num.base, site.num.exp
+    den = site.den
+    if isinstance(den, Pow) and den.base == b:
+        m = den.exp
+    elif den == b:
+        m = 1
+    else:
+        return None
+    if m < 1 or m >= n:
+        return None
+    return (b, n, m)
+
+
+def _cancel_pow_sites(root):
+    return [(path, node) for path, node in preorder_nodes(root)
+            if isinstance(node, Div) and _cancel_pow_info(node) is not None]
+
+
+def _div_pow_expand_sites(root):
+    # A power over a fraction, exponent >= 2: (x/2)^2 -> x^2/4.
+    # The Div version of POW_PRODUCT (which needs a Mul base).
+    return [(path, node) for path, node in preorder_nodes(root)
+            if isinstance(node, Pow) and node.exp >= 2
+            and isinstance(node.base, Div)]
+
+
+def _split_denom_sites(root):
+    # A Div whose denominator is a Mul: x/(2*y) -> (x/2)/y. NOT
+    # SPLIT_DIV (which splits the numerator).
+    return [(path, node) for path, node in preorder_nodes(root)
+            if isinstance(node, Div) and isinstance(node.den, Mul)]
+
+
+def _mul_frac_pairs(site):
+    """[(i, j)] of Div-factor index pairs in a Mul, i < j."""
+    divs = [i for i, f in enumerate(site.factors) if isinstance(f, Div)]
+    return [(divs[a], divs[b]) for a in range(len(divs))
+            for b in range(a + 1, len(divs))]
+
+
+def _mul_frac_sites(root):
+    return [(path, node) for path, node in preorder_nodes(root)
+            if isinstance(node, Mul) and _mul_frac_pairs(node)]
+
+
+def _flip_div_sites(root):
+    # A reciprocal of a fraction: 1/(x/2) -> 2/x.
+    return [(path, node) for path, node in preorder_nodes(root)
+            if isinstance(node, Div) and isinstance(node.num, Const)
+            and node.num.n == 1 and isinstance(node.den, Div)]
+
+
+def _add_frac_pairs(site):
+    """[(i, j)] of Div-term index pairs in an Add whose denominators
+    DIFFER. MERGE_DIV already covers like denominators (b == d)."""
+    divs = [i for i, t in enumerate(site.terms) if isinstance(t, Div)]
+    out = []
+    for a in range(len(divs)):
+        for b in range(a + 1, len(divs)):
+            if site.terms[divs[a]].den != site.terms[divs[b]].den:
+                out.append((divs[a], divs[b]))
+    return out
+
+
+def _add_frac_sites(root):
+    return [(path, node) for path, node in preorder_nodes(root)
+            if isinstance(node, Add) and _add_frac_pairs(node)]
+
+
+def _zero_div_sites(root):
+    # A zero numerator over anything: 0/x -> 0. normalize does NOT
+    # fold Div(0, x) (the denominator is not a Const), so the site
+    # survives on normalized trees. Reachable: MERGE_DIV on x/y +
+    # (-x)/y gives (x - x)/y, and COLLECT cancels the numerator to
+    # 0, leaving Div(0, y).
+    return [(path, node) for path, node in preorder_nodes(root)
+            if isinstance(node, Div) and isinstance(node.num, Const)
+            and node.num.n == 0]
+
+
 def _fresh_let_name(root):
     """First t0, t1, ... not already a symbol in root. Engine G."""
     used = symbols_of(root)
@@ -610,6 +880,12 @@ def _replace_subtree(e, old, new):
         return normalize(IfPos(_replace_subtree(e.cond, old, new),
                                _replace_subtree(e.then_br, old, new),
                                _replace_subtree(e.else_br, old, new)))
+    if r == 8:
+        return normalize(Call(e.name,
+                              tuple(_replace_subtree(a, old, new) for a in e.args)))
+    if r == 9:
+        return normalize(Div(_replace_subtree(e.num, old, new),
+                             _replace_subtree(e.den, old, new)))
     return e
 
 
@@ -641,6 +917,25 @@ _SITES = {
     "EXP_MERGE": _exp_merge_sites,
     "EXP_SPLIT": _exp_split_sites,
     "EXP_POW": _exp_pow_sites,
+    "COMMUTE_ADD": _commute_add_sites,
+    "COMMUTE_MUL": _commute_mul_sites,
+    "ASSOCIATE_ADD": _associate_add_sites,
+    "ASSOCIATE_MUL": _associate_mul_sites,
+    "COMPLETE_SQUARE": _complete_square_sites,
+    "POW_ONE": _pow_one_sites,
+    "SPLIT_DIV": _split_div_sites,
+    "CANCEL_COMMON": _cancel_common_sites,
+    "DIV_ONE": _div_one_sites,
+    "MERGE_DIV": _merge_div_sites,
+    "FACTOR_COMMON": _factor_common_sites,
+    "REDUCE_FRAC": _reduce_frac_sites,
+    "CANCEL_POW": _cancel_pow_sites,
+    "DIV_POW_EXPAND": _div_pow_expand_sites,
+    "SPLIT_DENOM": _split_denom_sites,
+    "MUL_FRAC": _mul_frac_sites,
+    "FLIP_DIV": _flip_div_sites,
+    "ADD_FRAC": _add_frac_sites,
+    "ZERO_DIV": _zero_div_sites,
 }
 
 
@@ -675,6 +970,44 @@ def _params_for(move, site):
     if move == "EXP_SPLIT":
         return [0]
     if move == "EXP_POW":
+        return [0]
+    if move == "COMMUTE_ADD":
+        return list(range(len(site.terms) - 1))
+    if move == "COMMUTE_MUL":
+        return list(range(len(site.factors) - 1))
+    if move == "ASSOCIATE_ADD":
+        return list(range(len(site.terms) - 1))
+    if move == "ASSOCIATE_MUL":
+        return list(range(len(site.factors) - 1))
+    if move == "COMPLETE_SQUARE":
+        return _complete_square_pairs(site)
+    if move == "POW_ONE":
+        return [0]
+    if move == "SPLIT_DIV":
+        return [0]
+    if move == "CANCEL_COMMON":
+        return [0]
+    if move == "DIV_ONE":
+        return [0]
+    if move == "MERGE_DIV":
+        return _merge_div_pairs(site)
+    if move == "FACTOR_COMMON":
+        return [0]
+    if move == "REDUCE_FRAC":
+        return [0]
+    if move == "CANCEL_POW":
+        return [0]
+    if move == "DIV_POW_EXPAND":
+        return [0]
+    if move == "SPLIT_DENOM":
+        return list(range(len(site.den.factors)))
+    if move == "MUL_FRAC":
+        return _mul_frac_pairs(site)
+    if move == "FLIP_DIV":
+        return [0]
+    if move == "ADD_FRAC":
+        return _add_frac_pairs(site)
+    if move == "ZERO_DIV":
         return [0]
     if move == "COMBINE_POW":
         counts = {}
@@ -1202,6 +1535,127 @@ def apply_step(root, step):
         # (exp(a))^n -> exp(n*a). Value-preserving: (exp(a))^n = exp(n*a).
         # n <= MAX_EXP (4), so the result always validates.
         new_sub = Call("exp", (normalize(Mul((Const(site.exp), site.base.args[0]))),))
+    elif move == "COMMUTE_ADD":
+        # Swap adjacent terms. NOTE: normalize re-sorts, so the result
+        # is the original tree (a legal no-op; see _commute_add_sites).
+        terms = list(site.terms)
+        terms[p], terms[p + 1] = terms[p + 1], terms[p]
+        new_sub = Add(tuple(terms))
+    elif move == "COMMUTE_MUL":
+        # Swap adjacent factors. NOTE: normalize re-sorts (legal no-op).
+        factors = list(site.factors)
+        factors[p], factors[p + 1] = factors[p + 1], factors[p]
+        new_sub = Mul(tuple(factors))
+    elif move == "ASSOCIATE_ADD":
+        # Regroup at split p: terms[:p+1] | terms[p+1:]. NOTE: normalize
+        # flattens nested Adds, so the result is the original tree
+        # (a legal no-op; see _associate_add_sites).
+        left = site.terms[:p + 1]
+        right = site.terms[p + 1:]
+        l = Add(left) if len(left) > 1 else left[0]
+        r = Add(right) if len(right) > 1 else right[0]
+        new_sub = Add((l, r))
+    elif move == "ASSOCIATE_MUL":
+        # Regroup at split p. NOTE: normalize flattens (legal no-op).
+        left = site.factors[:p + 1]
+        right = site.factors[p + 1:]
+        l = Mul(left) if len(left) > 1 else left[0]
+        r = Mul(right) if len(right) > 1 else right[0]
+        new_sub = Mul((l, r))
+    elif move == "COMPLETE_SQUARE":
+        # x^2 + b*x -> (x + b/2)^2 - (b/2)^2, b even. Exact: b//2 is
+        # an integer, so no fraction ever appears.
+        x, b = _complete_square_pairs(site)[p]
+        half = b // 2
+        new_sub = Add((Pow(Add((x, Const(half))), 2),
+                       Const(-(half * half))))
+    elif move == "POW_ONE":
+        # x^1 -> x.
+        new_sub = site.base
+    elif move == "SPLIT_DIV":
+        # (a+b)/c -> a/c + b/c.
+        new_sub = Add(tuple(Div(t, site.den) for t in site.num.terms))
+    elif move == "CANCEL_COMMON":
+        # (a*b)/a -> b: drop the first factor equal to the denominator.
+        factors = list(site.num.factors)
+        factors.remove(site.den)
+        new_sub = Mul(tuple(factors))
+    elif move == "DIV_ONE":
+        # a/1 -> a.
+        new_sub = site.num
+    elif move == "MERGE_DIV":
+        # a/c + b/c -> (a+b)/c.
+        den = _merge_div_pairs(site)[p]
+        nums, rest = [], []
+        for t in site.terms:
+            if isinstance(t, Div) and t.den == den:
+                nums.append(t.num)
+            else:
+                rest.append(t)
+        new_terms = rest + [Div(Add(tuple(nums)), den)]
+        new_sub = Add(tuple(new_terms)) if len(new_terms) > 1 else new_terms[0]
+    elif move == "FACTOR_COMMON":
+        # 2x+4 -> 2(x+2): divide every term's coefficient by the
+        # gcd g. Exact: g divides each coefficient by construction.
+        g = _factor_common_gcd(site)
+        new_terms = []
+        for t in site.terms:
+            c, mon = split_term(t)
+            nc = c // g
+            new_terms.append(normalize(Mul((Const(nc),) + mon))
+                             if mon else Const(nc))
+        new_sub = Mul((Const(g), Add(tuple(new_terms))))
+    elif move == "REDUCE_FRAC":
+        # 6/4 -> 3/2: divide both Consts by their gcd. The site
+        # excludes b | a, so the result never folds to a Const.
+        a, b = site.num.n, site.den.n
+        g = math.gcd(abs(a), abs(b))
+        new_sub = Div(Const(a // g), Const(b // g))
+    elif move == "CANCEL_POW":
+        # x^3/x^2 -> x, x^3/x -> x^2. normalize collapses Pow(b, 1)
+        # to b at the end of apply_step.
+        b, n, m = _cancel_pow_info(site)
+        new_sub = Pow(b, n - m)
+    elif move == "DIV_POW_EXPAND":
+        # (x/2)^2 -> x^2/4. normalize folds Const powers (2^2 -> 4).
+        new_sub = Div(Pow(site.base.num, site.exp),
+                      Pow(site.base.den, site.exp))
+    elif move == "SPLIT_DENOM":
+        # x/(2*y) -> (x/2)/y: p picks which denominator factor is
+        # divided out first; the rest stays the denominator.
+        factors = site.den.factors
+        f = factors[p]
+        rest = factors[:p] + factors[p + 1:]
+        den2 = Mul(rest) if len(rest) > 1 else rest[0]
+        new_sub = Div(Div(site.num, f), den2)
+    elif move == "MUL_FRAC":
+        # (x/2)*(y/3) -> (x*y)/6: merge the p-th pair of Div
+        # factors; any other factors stay.
+        i, j = _mul_frac_pairs(site)[p]
+        di, dj = site.factors[i], site.factors[j]
+        merged = Div(Mul((di.num, dj.num)), Mul((di.den, dj.den)))
+        rest = [f for k, f in enumerate(site.factors)
+                if k != i and k != j]
+        factors = rest + [merged]
+        new_sub = Mul(tuple(factors)) if len(factors) > 1 else factors[0]
+    elif move == "FLIP_DIV":
+        # 1/(x/2) -> 2/x: swap the inner fraction's sides.
+        new_sub = Div(site.den.den, site.den.num)
+    elif move == "ADD_FRAC":
+        # x/2 + y/3 -> (3x+2y)/6: cross-multiply the p-th pair of
+        # Div terms (unlike denominators only); other terms stay.
+        i, j = _add_frac_pairs(site)[p]
+        di, dj = site.terms[i], site.terms[j]
+        num = Add((Mul((di.num, dj.den)), Mul((dj.num, di.den))))
+        den = Mul((di.den, dj.den))
+        combined = Div(num, den)
+        rest = [t for k, t in enumerate(site.terms)
+                if k != i and k != j]
+        terms = rest + [combined]
+        new_sub = Add(tuple(terms)) if len(terms) > 1 else terms[0]
+    elif move == "ZERO_DIV":
+        # 0/x -> 0.
+        new_sub = Const(0)
     else:
         raise ValueError(f"unknown move {move}")
     return normalize(replace_at_path(root, path, new_sub))

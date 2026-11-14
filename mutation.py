@@ -23,7 +23,7 @@ from typing import List, Optional, Tuple
 
 from expr import Add, Const, Mul, Pow, Var, normalize, render
 from fastmoves import apply_sequence_fast
-from moves import MACROS, SINGLES, VOCAB, apply_sequence, expand_sequence
+from moves import MACROS, SINGLES, VOCAB, DRAW_BANK, apply_sequence, expand_sequence
 
 
 @dataclass(frozen=True)
@@ -112,17 +112,17 @@ def point_edit(seq, rng: random.Random):
     """One edit on a sequence: replace, insert, delete, or swap a move."""
     seq = list(seq)
     if not seq:
-        return (rng.choice(VOCAB),)
+        return (rng.choice(DRAW_BANK),)
     ops = ["replace", "insert", "swap"]
     if len(seq) > 1:
         ops.append("delete")
     op = rng.choice(ops)
     if op == "replace":
         i = rng.randrange(len(seq))
-        seq[i] = rng.choice(VOCAB)
+        seq[i] = rng.choice(DRAW_BANK)
     elif op == "insert":
         i = rng.randrange(len(seq) + 1)
-        seq.insert(i, rng.choice(VOCAB))
+        seq.insert(i, rng.choice(DRAW_BANK))
     elif op == "delete":
         i = rng.randrange(len(seq))
         del seq[i]
@@ -130,7 +130,7 @@ def point_edit(seq, rng: random.Random):
         i, j = rng.randrange(len(seq)), rng.randrange(len(seq))
         seq[i], seq[j] = seq[j], seq[i]
     if not seq:
-        seq = [rng.choice(VOCAB)]
+        seq = [rng.choice(DRAW_BANK)]
     return tuple(seq)
 
 

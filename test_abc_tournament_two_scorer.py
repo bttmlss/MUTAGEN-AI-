@@ -17,6 +17,14 @@ Covers:
      reproduces the single-scorer results on the same seed
   6  the real net's predictions drive the winner (wiring, after
      training the head so predictions differentiate)
+  7  MARKETPLACE: the macro scorer ranks by PROFIT, not size (same
+     inversion as the single-scorer test: smaller candidate with
+     spammed moves loses to a larger candidate with cheap moves;
+     the micro scorer has no market)
+  8  MARKETPLACE: the two-scorer cycle's macro candidates include a
+     single banked macro, and the lean champion's post-round eval
+     does not re-record in the macro market (record=False), so the
+     two-scorer run stays identical to the single-scorer run
 
 Run: PYTHONHASHSEED=0 python3 test_abc_tournament_two_scorer.py
 """
@@ -36,9 +44,11 @@ from abc_tournament_two_scorer import (MacroScorer, MicroScorer,
                                        compare_to_single_scorer,
                                        run_two_scorer_cycle)
 from macro_bank import MacroBank
+from marketplace import Marketplace
 from mutation import DONOR_D0, SEED_M0
 from net_policy import EditPolicy
 from net_tokens import TokenBook
+from run_crunch import STOCK_MACROS
 from run_design_b import build_probes
 
 N_TESTS = 0
@@ -179,8 +189,20 @@ def main():
           all(rec["fat_eval"]["gate_pass"] for rec in records))
     accs = [t["accuracy"] for rec in records for t in (rec["micro"], rec["macro"])
             if t is not None and t["accuracy"] is not None]
-    check("t5_accuracy_recorded", len(accs) == 8 and all(a in (0.0, 1.0) for a in accs),
-          f"accuracies={accs}")
+    # Accuracy count is variable, not fixed at 8: with the
+    # marketplace hook-up the lean champion can collapse to a single
+    # macro, and the micro phase from a single-macro base can produce
+    # zero gate-passing candidates, so that tournament records no
+    # accuracy. Count must equal the number of tournaments that had
+    # at least one eligible candidate. (Same change as s5 in the
+    # single-scorer tests.)
+    expected_n_acc = sum(
+        (1 if rec["micro"]["eligible"] else 0) +
+        (1 if rec["macro"] is not None and rec["macro"]["eligible"] else 0)
+        for rec in records)
+    check("t5_accuracy_recorded",
+          len(accs) == expected_n_acc and all(a in (0.0, 1.0) for a in accs),
+          f"accuracies={accs} expected_n={expected_n_acc}")
     print("  cycle sizes per round:",
           [(rec["fat_eval"]["size"], rec["lean_eval"]["size"]) for rec in records])
     print("  cycle mean accuracy:", sum(accs) / len(accs) if accs else None)
@@ -232,6 +254,66 @@ def main():
     argmax_pred = max(eligible6, key=lambda i: (pf[i], -i))
     check("t6_winner_follows_prediction", res6["winner_idx"] == argmax_pred,
           f"winner_idx={res6['winner_idx']} argmax_pred={argmax_pred}")
+
+    # --- 7. MARKETPLACE: the macro scorer ranks by PROFIT, not size.
+    # Same inversion as the single-scorer test (s8): MACRO2 spammed
+    # to price 5.0, so the smaller MACRO2 has the lower profit and
+    # the larger MACRO3 the higher. Stub predicts lean in profit
+    # order; winner must be MACRO3, measured-best MACRO3, accuracy 1.
+    profit_cands = [("MACRO2",), ("MACRO3",), ("MACRO4",)]
+    pevals = [evaluate_candidate(c, probes) for c in profit_cands]
+    check("t7_all_pass_gate", all(e["gate_pass"] for e in pevals))
+    check("t7_sizes_ordered", [e["size"] for e in pevals] == [176, 224, 183],
+          f"sizes={[e['size'] for e in pevals]}")
+    market7 = Marketplace()
+    for _ in range(20):
+        market7.record(("MACRO2",))
+    macro7 = MacroScorer(probes=probes, market=market7)
+    stub7 = StubPredictor(pred_fat=[1.0, 1.0, 1.0], pred_lean=[1.0, 3.0, 2.0])
+    res7 = TwoScorerABCTournament(stub7, macro7).run(
+        base, profit_cands, "lean", label="t7")
+    check("t7_profits_inverted",
+          [round(p, 2) for p in res7["profits"]] == [-3.20, 2.80, 1.55],
+          f"profits={[round(p, 2) for p in res7['profits']]}")
+    check("t7_winner_is_profit_best", res7["winner_seq"] == ("MACRO3",),
+          f"winner={res7['winner_seq']} (larger, higher profit)")
+    check("t7_measured_best_is_profit_best", res7["measured_best_idx"] == 1,
+          f"measured_best_idx={res7['measured_best_idx']}")
+    check("t7_accuracy_one", res7["accuracy"] == 1.0,
+          f"accuracy={res7['accuracy']}")
+    check("t7_scorer_label", res7["scorer"] == "macro")
+    # The micro scorer has NO market (no profit pricing on fat).
+    check("t7_micro_has_no_market", MicroScorer(probes=probes).market is None)
+
+    # --- 8. MARKETPLACE: the two-scorer cycle's macro candidates
+    # include a single banked macro, and the lean champion's
+    # post-round eval does not re-record in the macro market.
+    bank8 = MacroBank(cap=8)
+    macs8 = macro_candidates(FAT_CHAMP, k=3, bank=bank8,
+                             stock_macros=STOCK_MACROS)
+    check("t8_three_candidates", len(macs8) == 3, f"cands={macs8}")
+    check("t8_two_drops_one_banked",
+          macs8[:2] == macro_candidates(FAT_CHAMP, k=3)[:2] and
+          len(macs8[2]) == 1 and macs8[2][0] in STOCK_MACROS,
+          f"cands={macs8}")
+    check("t8_banked_is_single_macro", macs8[2] == ("MACRO2",),
+          f"banked={macs8[2]}")
+    # record=False: evaluating an already-recorded sequence does not
+    # move the market (prices unchanged), but the eval still carries
+    # current pricing.
+    m8 = Marketplace()
+    for _ in range(20):
+        m8.record(("MACRO2",))
+    sc8 = MacroScorer(probes=probes, market=m8)
+    e_before = sc8.evaluate(("MACRO2",), label="t8")
+    price_before = m8.price("MACRO2")
+    e_after = sc8.evaluate(("MACRO2",), label="t8", record=False)
+    check("t8_record_false_no_price_move",
+          m8.price("MACRO2") == price_before,
+          f"price={m8.price('MACRO2')} (must stay {price_before})")
+    check("t8_record_false_still_priced",
+          e_after.get("avg_cost") is not None and e_after.get("profit") is not None,
+          f"avg_cost={e_after.get('avg_cost')} profit={e_after.get('profit')}")
 
     print(f"TEST_ABC_TOURNAMENT_TWO_SCORER {N_PASS}/{N_TESTS} passed")
     if FAILURES:

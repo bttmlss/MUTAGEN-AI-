@@ -105,14 +105,18 @@ def run_case(name, eq, move, p, expected, vals, n_actions=None):
 
 
 def t_vocab():
-    check(len(MOVE_ORDER) == 17, f"MOVE_ORDER must have 17, got {len(MOVE_ORDER)}")
+    # Counts moved on since Batch 4 (calculus, Engine E, Engine G, exp):
+    # 27 singles + 13 macros = 40 VOCAB items (2026-11-09).
+    # Batch 5 (2026-11-13): 30 singles + 11 macros = 41 VOCAB items.
+    # Batch 6 (2026-11-13): 39 singles + 11 macros = 50 VOCAB items.
+    check(len(MOVE_ORDER) == 39, f"MOVE_ORDER must have 39, got {len(MOVE_ORDER)}")
     check(len(MACROS) == 11, f"MACROS must have 11, got {len(MACROS)}")
-    check(len(VOCAB) == 28, f"VOCAB must have 28, got {len(VOCAB)}")
+    check(len(VOCAB) == 50, f"VOCAB must have 50, got {len(VOCAB)}")
     for m in NEW_MOVES:
         check(m in MOVE_ORDER, f"{m} missing from MOVE_ORDER")
     for m in NEW_MACROS:
         check(m in MACROS, f"{m} missing from MACROS")
-    return "17 singles + 11 macros = 28 VOCAB items"
+    return "39 singles + 11 macros = 50 VOCAB items"
 
 
 def t_macros_new():
