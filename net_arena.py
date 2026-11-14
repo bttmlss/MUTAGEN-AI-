@@ -777,23 +777,87 @@ def _measure_prefix(policy, prefix, stats, probes):
     return hs, gaps
 
 
-def _solve_stop_column(hs, gaps, eps):
-    """Min-norm d on the STOP column.
+def _measure_prefix_raw(policy, prefix, stats):
+    """Hidden state and RAW gap after each move of a forced prefix.
 
-    d · h_k = gap_k - eps for k < L (do not stop), and
-    d · h_L = gap_L + eps (stop). Closed form d = H^T (HH^T)^{-1} t.
-    Returns (d, target) or (None, None) if the Gram matrix is singular.
+    Change A (2026-11-14, Claude's diagnosis, verified): the gaps are
+    against the best RAW non-STOP logit -- no legality mask. The old
+    _measure_prefix measured gaps under the legality mask (best LEGAL
+    move), but the guard requires the RAW algebra-only rollout to
+    emit the prefix, and the raw rollout does not know about
+    legality. So an illegal move could outscore STOP in the raw
+    decode and the edit never verified (fresh net: raw == masked
+    prefix only 14% of the time). The gap must be against the best
+    raw non-STOP logit, which may be an illegal move. Returns
+    (hs, gaps, bests) for steps 1..L, where bests[i] is the argmax
+    non-STOP move name at the state after prefix[:i+1].
+    """
+    from net_picks_move import MAX_LEN, STOP_IDX, VOCAB, state_features
+    from inception_rate import YARDSTICK
+    hs, gaps, bests = [], [], []
+    for k in range(1, len(prefix) + 1):
+        partial = list(prefix[:k])
+        state = np.asarray(
+            state_features(partial, YARDSTICK, stats, MAX_LEN), dtype=float)
+        h, logits = policy._forward(state)
+        logits = np.asarray(logits, dtype=float)
+        nonstop = logits.copy()
+        nonstop[STOP_IDX] = -np.inf
+        best = int(np.argmax(nonstop))
+        hs.append(np.asarray(h, dtype=float))
+        gaps.append(float(logits[best] - logits[STOP_IDX]))
+        bests.append(VOCAB[best])
+    return hs, gaps, bests
+
+
+def _solve_stop_column(hs, gaps, eps):
+    """Min-norm d on the STOP column, active-set version (Change B).
+
+    Constrain ONLY the last step to be a win (d.h_L = gap_L + eps).
+    The earlier steps are inequalities (d.h_k < gap_k, STOP stays
+    below the best), not exact targets -- the old code forced STOP
+    to sit exactly eps below the best at EVERY earlier step, which
+    dragged STOP up at every step and inflated the norm (a norm-101
+    case on the fresh net). After solving with only the last step
+    constrained, check the earlier steps; if any is violated (STOP
+    would win there and stop too early), add just that step as an
+    equality (d.h_k = gap_k - eps) and re-solve. Repeat until all
+    earlier steps satisfy the inequality or all steps are
+    constrained. Closed form d = H^T (HH^T)^{-1} t on the
+    constrained rows. Returns (d, target) or (None, None) if the
+    Gram matrix is singular.
     """
     H = np.stack(hs)
-    G = H @ H.T
-    t = np.array(
-        [gaps[k] - eps for k in range(len(gaps) - 1)] + [gaps[-1] + eps],
-        dtype=float)
-    try:
-        d = H.T @ np.linalg.solve(G, t)
-    except np.linalg.LinAlgError:
-        return None, t
-    return d, t
+    L = len(gaps)
+    # Constrained rows as (row_index, target). Start with only the
+    # last step (must win).
+    constrained = [(L - 1, gaps[-1] + eps)]
+    while True:
+        idx = [i for i, _ in constrained]
+        t = np.array([v for _, v in constrained], dtype=float)
+        Hc = H[idx]
+        G = Hc @ Hc.T
+        try:
+            d = Hc.T @ np.linalg.solve(G, t)
+        except np.linalg.LinAlgError:
+            return None, t
+        # Check earlier steps as inequalities: need d.h_k < gaps[k]
+        # (margin gaps[k] - d.h_k > 0, STOP below the best).
+        violated = []
+        for k in range(L - 1):
+            if k in idx:
+                continue
+            if gaps[k] - float(H[k] @ d) <= 0:
+                violated.append(k)
+        if not violated:
+            return d, t
+        if len(constrained) >= L:
+            return d, t
+        # Add the most violated step (smallest margin) as an
+        # equality and re-solve.
+        worst = min(violated, key=lambda k: gaps[k] - float(H[k] @ d))
+        constrained.append((worst, gaps[worst] - eps))
+        constrained.sort()
 
 
 def _column_copy(net, d):
@@ -1035,7 +1099,11 @@ def stage_arena(variants=16, trials=3, seed=11, scale=0.27,
         stats = base_stats_of(parent, probes)
         for row in list(rows):
             policy = variant_nets[row["variant"]]
-            full = _masked_rollout(policy, stats, probes)
+            # Change A: the prefix comes from the RAW algebra-only
+            # greedy rollout, not the masked rollout. The solver and
+            # the guard must compete against the same moves.
+            full, _raw_gaps = _rollout_margins(policy, stats)
+            full = list(full)
             for length in (3, 4):
                 if len(full) < length:
                     continue
@@ -1072,9 +1140,21 @@ def stage_arena(variants=16, trials=3, seed=11, scale=0.27,
                     verdict, reason, _rep = _fitback_check(prefix, probes)
                     fb = {"verdict": verdict, "reason": reason}
                     if verdict == "PASS":
-                        hs, gaps = _measure_prefix(
-                            policy, prefix, stats, probes)
-                        d, _t = _solve_stop_column(hs, gaps, stop_eps)
+                        # Change A: gaps against the best RAW non-STOP
+                        # logit (no legality mask). Skip if the raw
+                        # best at an earlier step is not the prefix
+                        # move -- no STOP-column edit can fix that
+                        # (the raw decode would emit a different move
+                        # regardless of STOP).
+                        hs, gaps, bests = _measure_prefix_raw(
+                            policy, prefix, stats)
+                        raw_ok = all(
+                            bests[i] == prefix[i + 1]
+                            for i in range(len(prefix) - 1))
+                        if not raw_ok:
+                            d = None
+                        else:
+                            d, _t = _solve_stop_column(hs, gaps, stop_eps)
                         if d is not None:
                             col = policy.params["W2"][:, STOP_IDX]
                             # CAP (2026-11-14, decoupled from the nudge
