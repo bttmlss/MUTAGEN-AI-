@@ -110,7 +110,7 @@ sys.path.insert(0, HERE)
 from expr import node_count
 from macro_bank import MacroBank
 from marketplace import Marketplace
-from moves import VOCAB
+from moves import VOCAB, MACROS
 from mutation import MutationFunction, generate_batch, SEED_M0, DONOR_D0
 from net_policy import EditPolicy, build_pstate
 from net_tokens import TokenBook
@@ -122,6 +122,16 @@ SHRINK_FULL = 0.20  # a 20% size reduction is full marks (10) on D; single-move 
 
 
 # ------------------------------------------------------------------ evaluation
+_EVAL_CACHE = {}          # SPEED: evaluate_candidate is a pure function of (seq, probes)
+_EVAL_CACHE_MAX = 400000
+
+
+def macros_sig():
+    """Cache-key stamp: macro definitions are the one global the result
+    depends on that other experiments mutate at runtime."""
+    return tuple((k, tuple(v)) for k, v in MACROS.items())
+
+
 def evaluate_candidate(seq, probes, label="cand"):
     """Evaluate a mutation-function sequence on the 8 gate probes.
 
@@ -129,21 +139,32 @@ def evaluate_candidate(seq, probes, label="cand"):
     forward+alive), total_bounty_6, total_distinct, size
     (len(seq) + summed final node counts over the 8 gate probes),
     final_nodes (per-probe final node count), per_probe (test_on_all).
+
+    SPEED (2026-11-15): (1) memoised on (seq, probes): every RNG in here
+    is freshly seeded per probe, so the result is a pure function of the
+    two; only `label` differs per call and is re-stamped. (2) the final
+    trees come out of test_on_all's own application (Level B), so the 8
+    extra re-applications are gone. Values are bit-identical.
     """
     seq = tuple(seq)
+    key = (seq, id(probes), macros_sig())
+    hit = _EVAL_CACHE.get(key)
+    if hit is not None:
+        out = dict(hit[1])
+        out["label"] = label
+        return out
     variant = MutationFunction(seq=seq, label=label)
-    res = test_on_all(variant, probes)
+    res = test_on_all(variant, probes, keep_final=True)
     final_nodes = {}
-    # Level A (2026-11-14): retain the final trees so results_key can
-    # reuse them instead of re-applying. Additive only; no existing
-    # key is changed, and no caller JSON-serializes this return.
     final_trees = {}
+    for pname, row in res["per_probe"].items():
+        tree = row.pop("_final")
+        if pname in GATE_PROBES:
+            final_trees[pname] = tree
     for pname in GATE_PROBES:
-        tr = variant.apply(probes[pname], random.Random(PROBE_TEST_SEEDS[pname]))
-        final_nodes[pname] = int(node_count(tr["states"][-1]))
-        final_trees[pname] = tr["states"][-1]
+        final_nodes[pname] = int(node_count(final_trees[pname]))
     size = len(seq) + sum(final_nodes.values())
-    return {
+    out = {
         "seq": seq,
         "label": label,
         "gate_pass": bool(res["gate_pass_6"]),
@@ -154,6 +175,10 @@ def evaluate_candidate(seq, probes, label="cand"):
         "final_trees": final_trees,
         "per_probe": res["per_probe"],
     }
+    if len(_EVAL_CACHE) >= _EVAL_CACHE_MAX:
+        _EVAL_CACHE.clear()
+    _EVAL_CACHE[key] = (probes, out)   # hold probes so id() can't be reused
+    return dict(out)
 
 
 def size_of(seq, probes):

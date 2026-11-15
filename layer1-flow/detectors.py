@@ -130,7 +130,7 @@ def assess_trace(trace, seq):
     }
 
 
-def test_variant(variant, probe_clone, rng_seed):
+def test_variant(variant, probe_clone, rng_seed, keep_final=False):
     """Full B-Doctor test of one variant on one probe clone. Returns a
     JSON-serializable assessment including the rendered trace."""
     rng = random.Random(rng_seed)
@@ -144,4 +144,8 @@ def test_variant(variant, probe_clone, rng_seed):
         "trace": trace["rendered"],
         "steps": trace["steps"],
     })
+    if keep_final:
+        # SPEED: evaluate_candidate needs the final tree; handing it back
+        # here avoids re-applying the identical sequence (same seed).
+        result["_final"] = trace["states"][-1]
     return result

@@ -30,7 +30,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-from abc_tournament import evaluate_candidate, GATE_PROBES
+from abc_tournament import evaluate_candidate, GATE_PROBES, macros_sig
 from moves import VOCAB
 from mutation import SEED_M0, MutationFunction
 from net_picks_move import MovePickerPolicy, build_sequence, base_stats_of
@@ -60,7 +60,7 @@ def results_key(full_seq, probes, cached_trees=None):
     return tuple(out)
 
 
-def sandbox_rate(equation, probes, seed=SANDBOX_SEED):
+def _sandbox_rate_uncached(equation, probes, seed=SANDBOX_SEED):
     """Mutation rate of `equation`: distinct surviving results of
     equation + net picks, fixed budget, no training."""
     equation = tuple(equation)
@@ -85,6 +85,24 @@ def sandbox_rate(equation, probes, seed=SANDBOX_SEED):
         detail.append({"picks": picks, "gate_pass": ev["gate_pass"],
                        "status": status, "counted": counted})
     return len(seen), detail
+
+
+_SANDBOX_CACHE = {}       # SPEED: pure function of (equation, probes, seed)
+
+
+def sandbox_rate(equation, probes, seed=SANDBOX_SEED):
+    """Memoised wrapper. Fresh policy + fresh Random(seed) + no training
+    inside, so the same (equation, probes, seed) always gives the same
+    (rate, detail). The fit-back loop re-scores the same sequences many
+    times per generation; this makes repeats free."""
+    key = (tuple(equation), seed, id(probes), N_SEQUENCES, MAX_NEW_PICKS,
+           YARDSTICK, macros_sig())
+    hit = _SANDBOX_CACHE.get(key)
+    if hit is None:
+        rate, detail = _sandbox_rate_uncached(equation, probes, seed)
+        hit = (probes, rate, detail)
+        _SANDBOX_CACHE[key] = hit
+    return hit[1], [dict(d) for d in hit[2]]
 
 
 def compare(current, candidate, probes):

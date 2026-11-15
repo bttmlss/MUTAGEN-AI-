@@ -180,7 +180,7 @@ def build_probes():
 
 
 # ---- variant testing ----
-def test_on_all(variant, probes):
+def test_on_all(variant, probes, keep_final=False):
     """Test one variant on all 7 probes (fixed seed per probe).
     Returns per-probe summaries (no full trace) + aggregates."""
     per = {}
@@ -189,7 +189,8 @@ def test_on_all(variant, probes):
     # `per` without SYNTH5 and the PROBE_ORDER_6 sums raised KeyError.
     # (Fix 2026-11-10, found while building the fit-back gate.)
     for pname in dict.fromkeys(list(PROBE_ORDER) + list(PROBE_ORDER_6)):
-        t = test_variant(variant, probes[pname], PROBE_TEST_SEEDS[pname])
+        t = test_variant(variant, probes[pname], PROBE_TEST_SEEDS[pname],
+                         keep_final=keep_final)
         per[pname] = {
             "forward": bool(t["forward"]),
             "kill": bool(t["kill"]),
@@ -203,6 +204,8 @@ def test_on_all(variant, probes):
             "stopped_at": t["stopped_at"],
             "kill_reason": t["kill_reason"],
         }
+        if keep_final:
+            per[pname]["_final"] = t["_final"]
     gate = all(per[p]["pass"] for p in PROBE_ORDER)
     gate6 = all(per[p]["pass"] for p in PROBE_ORDER_6)
     total_bounty = sum(per[p]["bounty"] for p in PROBE_ORDER)
