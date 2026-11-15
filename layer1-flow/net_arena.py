@@ -622,6 +622,179 @@ def _score_seq(seq, probes):
     return repeats, list(seq)
 
 
+def _fractal_race(tied, probes, rounds=10, k=4, seed=11,
+                  max_parents=32, max_scored=400):
+    """Best-fractal-wins tiebreaker (Adrian, 2026-11-14): when two or
+    more sequences tie on the quality key, sandbox each and see
+    which fits back; among the ones that do, the one that spawns
+    the most diverse versions of itself wins. A race of attrition,
+    not a repeat count and not speed: each tied sequence starts as
+    the sole parent, and every round each parent spawns K
+    point-edited offspring. An offspring COUNTS when it passes
+    fit-back (_fitback_check: value preserved, forward+alive, no
+    dead moves, mini-run) -- the tied contender whose offspring
+    pass fit-back / would write back the most, wins (Adrian,
+    2026-11-15). The gate (_score_seq repeats > 0, i.e. it ran and
+    its repeat slope cleared the 0.50 bar) is a cheap pre-filter
+    before the expensive fit-back call. Fit-back-passing offspring,
+    deduplicated by sequence tuple, become the next round's parents.
+    The fractal count is the total distinct fit-back-passing
+    offspring across all rounds -- the size of the branching tree.
+    A tied sequence that fails fit-back is out (fractal 0).
+    GLOBAL ATTRITION STOP (Adrian, 2026-11-15): the race is between
+    TWO -- a leading pair. The tied sequences advance in lockstep,
+    round by round. After each round, identify the leading pair
+    (the top two tied sequences by current fractal count). THE
+    rival is the second-place sequence in that pair. When THE rival
+    stalls (a round with zero new distinct fit-back-passing
+    offspring for that sequence), run exactly ONE more level (one
+    more round) for all sequences, then END the entire fractal
+    race -- every sequence stops, even ones that were still growing.
+    A sequence that is NOT in the leading pair stalling does NOT
+    trigger the stop. If exactly two sequences are racing, the pair
+    is those two (each is the other's rival -- when either stalls,
+    that is THE rival stalling). The stop is dynamic, never a
+    hardcoded layer: the stopping layer is determined each race by
+    when the first stall happens. Rationale (Adrian): or else a
+    super potent mutation would just repeat endlessly. The race is
+    deterministic: each tied sequence gets its own rng
+    (seed + index), and sandbox_rate re-seeds to 7. It is bounded:
+    at most max_parents parents per round and at most max_scored
+    scored offspring per tied sequence, plus the attrition stop, so
+    a runaway branching tree cannot stall the arena. Returns a dict
+    keyed by tied sequence tuple: {"fitback": verdict, "reason":
+    str, "fractal": int, "rounds": int, "scored": int,
+    "fitback_checked": int, "attrition_stop_round": int or None,
+    "first_stall_seq": str or None, "stall_round": int or None}.
+    "attrition_stop_round" is the 1-based layer of the final round
+    run (one level after the rival stalled); "first_stall_seq" is
+    the rival that stalled first (space-joined); "stall_round" is
+    the 1-based layer in which it stalled. All three are None when
+    the race ended by the round/scoring caps or by every sequence
+    stalling, without the attrition stop firing."""
+    from mutation import point_edit
+    out = {}
+    states = {}
+    tied_index = {}
+    for i, seq in enumerate(tied):
+        seq = tuple(seq)
+        tied_index[seq] = i
+        verdict, reason, _rep = _fitback_check(list(seq), probes)
+        if verdict != "PASS":
+            out[seq] = {"fitback": verdict, "reason": reason,
+                        "fractal": 0, "rounds": 0, "scored": 0,
+                        "fitback_checked": 0,
+                        "attrition_stop_round": None,
+                        "first_stall_seq": None,
+                        "stall_round": None}
+            continue
+        states[seq] = {
+            "reason": reason,
+            "rng": random.Random(seed + i),
+            "seen": set(),
+            "working": set(),
+            "parents": [seq],
+            "scored": 0,
+            "fitback_checked": 0,
+            "rounds_run": 0,
+            "done": False,
+        }
+    racing = list(states.keys())
+    attrition_stop_round = None
+    first_stall_seq = None
+    stall_round = None
+    stop_after_next = False
+    for r in range(rounds):
+        # Run one round for each racing sequence that is not done.
+        new_this_round = {}
+        for seq in racing:
+            st = states[seq]
+            if st["done"] or st["scored"] >= max_scored:
+                if st["scored"] >= max_scored:
+                    st["done"] = True
+                new_this_round[seq] = 0
+                continue
+            new_parents = []
+            for parent in st["parents"]:
+                if st["scored"] >= max_scored:
+                    break
+                for _ in range(k):
+                    if st["scored"] >= max_scored:
+                        break
+                    child = point_edit(parent, st["rng"])
+                    if child in st["seen"] or child == seq:
+                        continue
+                    st["seen"].add(child)
+                    repeats, _ = _score_seq(child, probes)
+                    st["scored"] += 1
+                    if repeats <= 0:
+                        continue
+                    # Fit-back is the counting criterion (Adrian,
+                    # 2026-11-15): an offspring counts only if it
+                    # fits back / would write back. The gate above
+                    # is a cheap pre-filter -- fit-back is far more
+                    # expensive (~3.5s for a PASS, mostly the
+                    # mini-run), so it runs only on gate-passers.
+                    fb_verdict, _, _ = _fitback_check(list(child), probes)
+                    st["fitback_checked"] += 1
+                    if fb_verdict == "PASS":
+                        st["working"].add(child)
+                        new_parents.append(child)
+            st["rounds_run"] += 1
+            new_this_round[seq] = len(new_parents)
+            if not new_parents:
+                st["done"] = True
+            else:
+                # Deterministic cap on the next round's parents: keep
+                # the first max_parents in generation order.
+                st["parents"] = new_parents[:max_parents]
+        # After the round: if this WAS the extra round, stop everything.
+        if stop_after_next:
+            attrition_stop_round = r + 1
+            break
+        # Identify the leading pair (top two by current fractal
+        # count). Deterministic order: highest count first, ties by
+        # tied order. A "fresh stall" means the sequence ran this
+        # round (rounds_run == r + 1) and produced zero new
+        # fit-back-passing offspring; a sequence already done before
+        # this round is not a fresh stall.
+        ranked = sorted(racing,
+                        key=lambda s: (-len(states[s]["working"]),
+                                       tied_index[s]))
+        if len(ranked) >= 2:
+            if len(racing) == 2:
+                # Exactly two racing: each is the other's rival --
+                # when either stalls, that is THE rival stalling.
+                stalled = [s for s in ranked
+                           if new_this_round.get(s, 0) == 0
+                           and states[s]["rounds_run"] == r + 1]
+                if stalled:
+                    first = sorted(stalled, key=lambda s: tied_index[s])[0]
+                    first_stall_seq = " ".join(first)
+                    stall_round = r + 1
+                    stop_after_next = True
+            else:
+                rival = ranked[1]
+                if (new_this_round.get(rival, 0) == 0
+                        and states[rival]["rounds_run"] == r + 1):
+                    first_stall_seq = " ".join(rival)
+                    stall_round = r + 1
+                    stop_after_next = True
+        # If no racing sequence can grow further and no extra round
+        # is scheduled, stop (nothing more can change).
+        if not stop_after_next and all(states[s]["done"] for s in racing):
+            break
+    for seq, st in states.items():
+        out[seq] = {"fitback": "PASS", "reason": st["reason"],
+                    "fractal": len(st["working"]), "rounds": st["rounds_run"],
+                    "scored": st["scored"],
+                    "fitback_checked": st["fitback_checked"],
+                    "attrition_stop_round": attrition_stop_round,
+                    "first_stall_seq": first_stall_seq,
+                    "stall_round": stall_round}
+    return out
+
+
 def _quality_key(efficiency, total, even, n_noop):
     """(efficiency, -total, even, -n_noop). Efficiency = repeats per
     move (float); total = bounty + avg_cost, least wins so negated;
@@ -1047,6 +1220,7 @@ def stage_arena(variants=16, trials=1, seed=11, scale=0.27,
             "avg_cost": round(avg_cost, 4),
             "total": round(total, 4),
             "profit": round(profit, 4),
+            "fractal": None,
             "trials": scores,
             # Gate (1): pass the mutation-rate bar.
             # Gate (2): beat the random floor on REPEATS.
@@ -1316,6 +1490,7 @@ def stage_arena(variants=16, trials=1, seed=11, scale=0.27,
     best_qkey = max((r["qkey"] for r in eligible), default=None)
     winners = [r for r in eligible if r["qkey"] == best_qkey]
     race = None
+    fractal = None
     live_updated = False
     fitback = None
     macro_prune = None
@@ -1406,12 +1581,54 @@ def stage_arena(variants=16, trials=1, seed=11, scale=0.27,
             save_live_net(live, live_path)
             live_updated = True
     elif winners:
-        # TIE: race checkpoint vs scorched earth instead of giving up.
-        # (Muse, 2026-11-13, Adrian's call.) Same pattern as live_commit
-        # in this file: race the tied best sequences, write back the winner.
-        from layer1_repeat_round import race_after_tie
+        # TIE on the full quality key. First the FRACTAL race
+        # (Adrian, 2026-11-14): best fractal wins. Each tied sequence
+        # must fit back; among the ones that do, the one whose
+        # offspring tree is biggest wins -- a race of attrition, not
+        # speed and not a repeat count. Still tied on fractal count
+        # (or none fit back) -> fall back to the checkpoint /
+        # scorched-earth race, as before.
         tied = [tuple(r["seq"]) for r in winners]
-        race_winner, race = race_after_tie(parent, tied, probes)
+        fractal = _fractal_race(tied, probes, seed=seed)
+        for r in winners:
+            r["fractal"] = fractal[tuple(r["seq"])]["fractal"]
+        fitback_passers = [s for s in tied
+                           if fractal[s]["fitback"] == "PASS"]
+        race_winner = None
+        if fitback_passers:
+            best_fractal = max(fractal[s]["fractal"]
+                               for s in fitback_passers)
+            fractal_winners = [s for s in fitback_passers
+                               if fractal[s]["fractal"] == best_fractal]
+            if len(fractal_winners) == 1:
+                race_winner = list(fractal_winners[0])
+                race = {"path": "fractal",
+                        "fractal": {" ".join(s): fractal[s]["fractal"]
+                                    for s in tied},
+                        "fitback": {" ".join(s): fractal[s]["fitback"]
+                                    for s in tied},
+                        "attrition_stop_round":
+                            fractal[tied[0]]["attrition_stop_round"],
+                        "first_stall_seq":
+                            fractal[tied[0]]["first_stall_seq"],
+                        "stall_round":
+                            fractal[tied[0]]["stall_round"]}
+        if race_winner is None:
+            # Fall back to the checkpoint/scorched-earth race
+            # (Muse, 2026-11-13, Adrian's call.) Same pattern as
+            # live_commit in this file: race the tied best
+            # sequences, write back the winner.
+            from layer1_repeat_round import race_after_tie
+            race_winner, race = race_after_tie(parent, tied, probes)
+            if race is not None:
+                race = dict(race)
+                race["fractal"] = {" ".join(s): fractal[s]["fractal"]
+                                   for s in tied}
+                race["attrition_stop_round"] = \
+                    fractal[tied[0]]["attrition_stop_round"]
+                race["first_stall_seq"] = \
+                    fractal[tied[0]]["first_stall_seq"]
+                race["stall_round"] = fractal[tied[0]]["stall_round"]
         written = list(race_winner) if race_winner is not None else None
         # The race winner is held to the same fourth condition: a
         # race winner whose pick fails fit-back is not written either.
@@ -1461,6 +1678,8 @@ def stage_arena(variants=16, trials=1, seed=11, scale=0.27,
         "winner_n_noop": winner_n_noop,
         "macro_prune": macro_prune,
         "race": race,
+        "fractal_race": ({" ".join(s): v for s, v in fractal.items()}
+                         if fractal is not None else None),
         "tied_variants": [r["variant"] for r in winners] if len(winners) > 1 else None,
         "live_updated": live_updated,
         "fitback": fitback,
