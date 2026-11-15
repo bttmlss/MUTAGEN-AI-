@@ -30,6 +30,14 @@ from net_picks_move import MovePickerPolicy
 FIVE = ['EXPAND_POW', 'DISTRIBUTE', 'COLLECT', 'EXPAND_POW', 'DISTRIBUTE']
 FOUR = ['EXPAND_POW', 'DISTRIBUTE', 'COLLECT', 'EXPAND_POW']
 TWO = ['EXPAND_POW', 'DISTRIBUTE']
+# Disjoint fresh-move pair for the race test: identical sequences
+# no longer tie under the Marketplace (the second copy of a sequence
+# is charged more for its moves, so its total is higher). These two
+# share no moves, so each is priced from a fresh usage count: both
+# have bounty 0.0, avg_cost 1.2, total 1.2, even 0.5, n_noop 0 --
+# identical quality keys, so the race fires.
+TIE_A = ['FACTOR', 'COMBINE_POW']
+TIE_B = ['SUM_CUBES', 'EXPAND_SQUARE']
 # Picks for the scripted LIVE net only. Under the mutation-rate gate
 # (Adrian's call, 2026-11-13) a variant must beat the live net on
 # QUALITY, so the live pick must be worse on quality than the
@@ -138,14 +146,17 @@ def test_unique_winner_uncuttable():
 
 
 def test_race_winner_pruned():
-    """Full-tuple tie -> race winner FIVE (5 moves) comes back pruned
-    to 4 moves. Here "written" IS the pick, so it becomes the pruned
-    pick directly. No weights move on a race win."""
+    """Full quality-key tie -> race winner FIVE (5 moves) comes back
+    pruned to 4 moves. Here "written" IS the pick, so it becomes the
+    pruned pick directly. No weights move on a race win. The tie is
+    built from the disjoint TIE_A/TIE_B pair (identical quality
+    keys); identical sequences no longer tie, because the Marketplace
+    charges the second copy of a sequence more for its moves."""
     scripted = Scripted(
         [(0, [0, 0, 0], FIVE_UNEVEN),   # live net (worse on quality)
          (0, [0, 0, 0], FIVE)] +        # random floor
-        [(60, [60, 60, 60], FIVE),  # variant 1: 60 reps, 5 moves
-         (60, [60, 60, 60], FIVE)] +  # variant 2: same key -> tie
+        [(60, [60, 60, 60], TIE_A),  # variant 1: 60 reps, 2 moves
+         (60, [60, 60, 60], TIE_B)] +  # variant 2: same key -> tie
         [(0, [0, 0, 0], FIVE)] * 14)    # variants 3-16: 0 reps
     arena = run_arena(scripted, race_winner=FIVE)
     check(arena["written"] == FOUR,

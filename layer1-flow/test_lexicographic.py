@@ -2,14 +2,25 @@
 """Tests for the quality ranking in stage_arena under the
 mutation-rate gate (Adrian's call, 2026-11-13): repeats are a PASS,
 not the ranking. Ranking among gate-passers is by the quality key
-(-len(seq), even, -n_noop) -- shortest pick first, then most even
-color spread, then fewest no-ops. The no-op is the last key element
-(Adrian's call, 2026-11-13): a move that runs but never CHANGES the
-tree is a ranking penalty, not a block. This file used to test Grok's
-(repeats, -length) ranking; that ranking is superseded -- under the
-gate design a shorter pick wins even with far fewer repeats, so the
-old "higher repeats longer still wins" rule is now reversed (see
-test_higher_repeats_longer_now_loses).
+(efficiency, -total, even, -n_noop) -- most repeats per move first,
+then cheapest total (bounty + avg_cost from the arena's
+Marketplace, least wins), then most even color spread, then fewest
+no-ops. There is no length term: no length cap, no shortness bonus
+(Adrian, 2026-11-14, Marketplace rig-up). The no-op is the last key
+element (Adrian's call, 2026-11-13): a move that runs but never
+CHANGES the tree is a ranking penalty, not a block. This file used
+to test Grok's (repeats, -length) ranking and then the shortness
+key (-len, even, -n_noop); both are superseded -- under the
+efficiency key a shorter pick wins when it earns more repeats per
+move, so the old "higher repeats longer still wins" rule is now
+reversed (see test_higher_repeats_longer_now_loses).
+
+NOTE on ties (2026-11-14, Marketplace): the Marketplace prices a
+move by usage, recorded in variant order, so two IDENTICAL
+sequences no longer tie -- the second one pays more for the same
+moves. A race tie must be built from DISJOINT sequences whose
+moves are all fresh (equal prices) with equal bounty, evenness,
+and no-op count (see test_full_tuple_tie_goes_to_race).
 
 _stage_ones and _fitback_check are scripted (monkeypatched) so each
 scenario is deterministic: the gate and the ranking are what is
@@ -73,9 +84,10 @@ def run_arena(scripted):
 def test_tie_on_repeats_shorter_wins():
     """Same repeats (60), different lengths: the 2-move pick beats
     the 5-move pick outright -- unique winner, no race. (Under the
-    gate design this is the quality key at work: the 5-move pick
-    ties the live net's 5-move pick on quality, so it is not even
-    eligible; the 2-move pick beats the live net on quality.)"""
+    efficiency key this is repeats per move at work: 60/2 = 30.0
+    beats 60/5 = 12.0. The 5-move pick ties the live net's 5-move
+    pick on quality, so it is not even eligible; the 2-move pick
+    beats the live net on quality.)"""
     scripted = Scripted(
         [(0, [0, 0, 0], FIVE),          # live net
          (0, [0, 0, 0], FIVE)] +        # random floor
@@ -93,11 +105,12 @@ def test_tie_on_repeats_shorter_wins():
 def test_higher_repeats_longer_now_loses():
     """REVERSED by the gate design (Adrian's call, 2026-11-13): the
     higher-repeat longer pick (99 reps, 5 moves) LOSES to the
-    shorter pick (60 reps, 2 moves). Repeats do not rank -- the
-    99-repeat pick ties the live net's 5-move pick on quality, so
-    it is not eligible; the short pick beats the live net on
-    quality and wins outright. This is the design change that CAN
-    dethrone the bloated 199 winner."""
+    shorter pick (60 reps, 2 moves). Repeats rank only per move --
+    60/2 = 30.0 beats 99/5 = 19.8 on efficiency. The 99-repeat pick
+    ties the live net's 5-move pick on quality, so it is not
+    eligible; the short pick beats the live net on quality and wins
+    outright. This is the design change that CAN dethrone the
+    bloated 199 winner."""
     scripted = Scripted(
         [(0, [0, 0, 0], FIVE),
          (0, [0, 0, 0], FIVE)] +
@@ -114,14 +127,23 @@ def test_higher_repeats_longer_now_loses():
 
 
 def test_full_tuple_tie_goes_to_race():
-    """Same repeats AND same length AND same evenness AND same no-op
-    count: a tie on the full quality key goes to the race, as before.
-    A race win names a sequence, not a net, so no weights move."""
+    """Same efficiency AND same total AND same evenness AND same
+    no-op count: a tie on the full quality key goes to the race, as
+    before. A race win names a sequence, not a net, so no weights
+    move. The tie is built from DISJOINT 2-move sequences whose
+    moves are all fresh (not in the live/floor pick): both pay the
+    base price, so their totals match (bounty 0.0 + avg_cost 1.2
+    each), and both have evenness 0.5 and zero no-ops. Identical
+    sequences would NOT tie here -- the Marketplace charges the
+    second one more for the same moves -- so the tie uses two
+    different sequences that score identically."""
+    TWO_A = ['FACTOR', 'COMBINE_POW']
+    TWO_B = ['SUM_CUBES', 'EXPAND_SQUARE']
     scripted = Scripted(
         [(0, [0, 0, 0], FIVE),
          (0, [0, 0, 0], FIVE)] +
-        [(60, [60, 60, 60], TWO),   # variant 1: 60 reps, 2 moves
-         (60, [60, 60, 60], TWO)] + # variant 2: 60 reps, 2 moves
+        [(60, [60, 60, 60], TWO_A),  # variant 1: 60 reps, 2 moves
+         (60, [60, 60, 60], TWO_B)] + # variant 2: 60 reps, 2 moves
         [(0, [0, 0, 0], FIVE)] * 14)
     arena = run_arena(scripted)
     check(arena["race"] is not None, "a full quality-key tie should race")

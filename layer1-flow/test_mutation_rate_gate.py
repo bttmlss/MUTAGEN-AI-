@@ -6,12 +6,14 @@ mutation-rate bar (repeat slope >= 0.50, i.e. repeats >= 50 at
 budget 100); (2) it beats the random floor on REPEATS; (3) it beats
 the live net on QUALITY (quality key strictly greater than the live
 net's); (4) it passes fit-back. Ranking among eligible variants is
-by the QUALITY key (-len(seq), even, -n_noop) -- shortest pick
-first, then most even color spread, then fewest no-ops. The no-op
-is the last key element (Adrian's call, 2026-11-13): a move that
-runs but never CHANGES the tree is a ranking penalty, not a block --
-a pick with a no-op can still win outright if it is shorter or more
-even. Repeats do NOT appear in the ranking key.
+by the QUALITY key (efficiency, -total, even, -n_noop) -- most
+repeats per move first, then least Marketplace total (bounty +
+avg_cost), then most even color spread, then fewest no-ops. The
+no-op is the last key element (Adrian's call, 2026-11-13): a move
+that runs but never CHANGES the tree is a ranking penalty, not a
+block -- a pick with a no-op can still win outright if it is more
+efficient, cheaper, or more even. Repeats appear in the ranking
+key only as efficiency (repeats per move).
 
 _stage_ones and _fitback_check are scripted (monkeypatched) so each
 scenario is deterministic: the gate and the ranking are what is
@@ -36,12 +38,15 @@ from net_picks_move import MovePickerPolicy
 # CLEAN2 and NOOP2 are the no-op pair (verified against
 # color_evenness and fitback_pick.count_noops): both are len 2 at
 # even 0.5 (two classes, one each), but CLEAN2 is no-op-free
-# (quality (-2, 0.5, 0)) while NOOP2 carries COMMUTE_ADD, a Batch 5
-# no-op (quality (-2, 0.5, -1)). Same length, same evenness -- only
-# the no-op count separates them.
+# while NOOP2 carries COMMUTE_ADD, a Batch 5 no-op. Under the
+# efficiency+Marketplace key the pair must also tie on efficiency
+# (same scripted repeats and length) and on total: both have bounty
+# 0.0 and avg_cost 1.6 (total 1.6) in the test's market order (live
+# FIVE, floor FIVE, then variant 1, then variant 2). Same efficiency,
+# same total, same evenness -- only the no-op count separates them.
 ONE = ['EXPAND_POW']                                        # len 1, even 0.0
 EVEN = ['EXPAND_POW', 'COLLECT']                            # len 2, even 0.5
-CLEAN2 = ['EXPAND_POW', 'COLLECT']                          # len 2, even 0.5, n_noop 0
+CLEAN2 = ['DISTRIBUTE', 'COMBINE_POW']                      # len 2, even 0.5, n_noop 0
 NOOP2 = ['EXPAND_POW', 'COMMUTE_ADD']                       # len 2, even 0.5, n_noop 1
 FIVE = ['EXPAND_POW', 'DISTRIBUTE', 'COLLECT',
         'EXPAND_POW', 'DISTRIBUTE']                         # len 5, even 0.32
@@ -171,13 +176,14 @@ def test_does_not_beat_floor_not_eligible():
 
 
 def test_noop_loses_to_clean_same_length_evenness():
-    """Same length (2) AND same evenness (0.5): the pick with a
-    no-op loses to the clean pick on the last quality-key element.
-    CLEAN2 has quality (-2, 0.5, 0); NOOP2 has (-2, 0.5, -1). Both
-    pass the bar, beat the floor on repeats, and beat the live net
-    (5 moves) on quality -- so both are eligible, and the clean one
-    wins outright. The no-op is a ranking penalty, not a block, but
-    it does cost a length-and-evenness tie."""
+    """Same efficiency (30.0) AND same total (1.6) AND same evenness
+    (0.5): the pick with a no-op loses to the clean pick on the last
+    quality-key element. CLEAN2 has quality (30.0, -1.6, 0.5, 0);
+    NOOP2 has (30.0, -1.6, 0.5, -1). Both pass the bar, beat the
+    floor on repeats, and beat the live net (5 moves) on quality --
+    so both are eligible, and the clean one wins outright. The no-op
+    is a ranking penalty, not a block, but it does cost an
+    efficiency-total-evenness tie."""
     scripted = Scripted(
         [(99, [99, 99, 99], FIVE),
          (0, [0, 0, 0], FIVE)] +
@@ -198,16 +204,19 @@ def test_noop_loses_to_clean_same_length_evenness():
     check(v2["qkey"] > v1["qkey"],
           f"clean qkey {v2['qkey']} should beat no-op qkey {v1['qkey']}")
     print("PASS noop_loses_to_clean_same_length_evenness: written "
-          "variant 2 (clean, (-2, 0.5, 0)) over variant 1 (no-op, "
-          "(-2, 0.5, -1))")
+          "variant 2 (clean, (30.0, -1.6, 0.5, 0)) over variant 1 "
+          "(no-op, (30.0, -1.6, 0.5, -1))")
 
 
 def test_noop_can_still_win_when_shorter():
-    """A pick with a no-op can still win outright when it is shorter.
-    NOOP2 (2 moves, n_noop 1) beats FIVE (5 moves, n_noop 0): length
-    dominates the quality key, so the no-op's third-element penalty
-    never gets reached. The 5-move pick ties the live net's 5-move
-    pick on quality, so it is not even eligible."""
+    """A pick with a no-op can still win outright when it is more
+    efficient. NOOP2 (2 moves, 60 reps, efficiency 30.0, n_noop 1)
+    beats FIVE (5 moves, 99 reps, efficiency 19.8, n_noop 0):
+    efficiency dominates the quality key, so the no-op's
+    fourth-element penalty never gets reached. The 5-move pick
+    cannot beat the live net's identical 5-move pick on quality --
+    same efficiency, but the Marketplace charges the later duplicate
+    more, so its total is higher -- so it is not even eligible."""
     scripted = Scripted(
         [(99, [99, 99, 99], FIVE),
          (0, [0, 0, 0], FIVE)] +

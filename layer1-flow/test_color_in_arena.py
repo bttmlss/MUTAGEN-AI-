@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Tests for the color (distribution) tie-break in stage_arena
 (Adrian's call, 2026-11-13): under the mutation-rate gate, ranking
-among gate-passers is by the quality key (-len(seq), even, -n_noop),
-where even is color_evenness(seq)[0]. A tie on length goes to the
-more even color spread. This is a TIE-BREAKER within quality, not a
-minimum threshold -- no minimum evenness is required to be eligible.
-The no-op count is the last key element (Adrian's call, 2026-11-13);
-the picks here are no-op-free, so the color tie-break is what
-decides.
+among gate-passers is by the quality key (efficiency, -total, even,
+-n_noop), where even is color_evenness(seq)[0]. A tie on efficiency
+and total goes to the more even color spread. This is a TIE-BREAKER
+within quality, not a minimum threshold -- no minimum evenness is
+required to be eligible. The no-op count is the last key element
+(Adrian's call, 2026-11-13); the picks here are no-op-free, so the
+color tie-break is what decides.
 
 _stage_ones and _fitback_check are scripted (monkeypatched) so each
 scenario is deterministic: the ranking is what is under test here,
@@ -24,12 +24,26 @@ import net_arena as na
 from net_picks_move import MovePickerPolicy
 
 # Two 2-move picks with different real evenness (verified against
-# layer1_repeat_round.color_evenness): EXPAND_POW and DISTRIBUTE are
-# both class EXPAND, so UNEVEN is one color (even 0.0); COLLECT is a
-# different class, so EVEN is a balanced two-color mix (even 0.5).
-UNEVEN = ['EXPAND_POW', 'DISTRIBUTE']   # even 0.0
-EVEN = ['EXPAND_POW', 'COLLECT']        # even 0.5
+# layer1_repeat_round.color_evenness): EXPAND_POW and EXPAND_PRODUCT
+# are both class EXPAND, so UNEVEN is one color (even 0.0);
+# DISTRIBUTE is class EXPAND and FACTOR is a different class, so
+# EVEN is a balanced two-color mix (even 0.5). Under the
+# efficiency+Marketplace key the pair must also tie on efficiency
+# (same scripted repeats and length) and on total: both have total
+# 2.35 in the test's market order (live FIVE, floor FIVE, then
+# variant 1, then variant 2). Same efficiency, same total -- only
+# the evenness separates them.
+UNEVEN = ['EXPAND_POW', 'EXPAND_PRODUCT']  # even 0.0
+EVEN = ['DISTRIBUTE', 'FACTOR']            # even 0.5
 FIVE = ['EXPAND_POW', 'DISTRIBUTE', 'COLLECT', 'EXPAND_POW', 'DISTRIBUTE']
+# Disjoint fresh-move pair for the full-tie race test: identical
+# sequences no longer tie under the Marketplace (the second copy of
+# a sequence is charged more for its moves, so its total is higher).
+# These two share no moves, so each is priced from a fresh usage
+# count: both have bounty 0.0, avg_cost 1.2, total 1.2, even 0.5,
+# n_noop 0 -- identical quality keys, so the race fires.
+TIE_A = ['FACTOR', 'COMBINE_POW']
+TIE_B = ['SUM_CUBES', 'EXPAND_SQUARE']
 
 
 def check(cond, msg):
@@ -72,8 +86,9 @@ def run_arena(scripted):
 
 
 def test_tie_on_repeats_and_length_more_even_wins():
-    """Same repeats (60) AND same length (2), different evenness:
-    the more even pick wins outright -- unique winner, no race."""
+    """Same efficiency (30.0) AND same total (2.35), different
+    evenness: the more even pick wins outright -- unique winner, no
+    race."""
     scripted = Scripted(
         [(0, [0, 0, 0], FIVE),          # live net
          (0, [0, 0, 0], FIVE)] +        # random floor
@@ -94,14 +109,18 @@ def test_tie_on_repeats_and_length_more_even_wins():
 
 
 def test_full_triple_tie_goes_to_race():
-    """Same repeats AND same length AND same evenness AND same no-op
-    count: a tie on the full quality key goes to the race, as before.
-    A race win names a sequence, not a net, so no weights move."""
+    """Same efficiency AND same total AND same evenness AND same
+    no-op count: a tie on the full quality key goes to the race, as
+    before. A race win names a sequence, not a net, so no weights
+    move. TIE_A and TIE_B are disjoint fresh-move sequences with
+    identical keys (see the constants above); identical sequences
+    no longer tie, because the Marketplace charges the second copy
+    of a sequence more for its moves."""
     scripted = Scripted(
         [(0, [0, 0, 0], FIVE),
          (0, [0, 0, 0], FIVE)] +
-        [(60, [60, 60, 60], EVEN),   # variant 1: 60 reps, 2 moves, even 0.5
-         (60, [60, 60, 60], EVEN)] + # variant 2: same pick, same quality key
+        [(60, [60, 60, 60], TIE_A),  # variant 1: 60 reps, 2 moves, even 0.5
+         (60, [60, 60, 60], TIE_B)] +  # variant 2: same quality key, disjoint moves
         [(0, [0, 0, 0], FIVE)] * 14)
     arena = run_arena(scripted)
     check(arena["race"] is not None, "a full quality-key tie should race")

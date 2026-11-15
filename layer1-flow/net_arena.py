@@ -622,10 +622,20 @@ def _score_seq(seq, probes):
     return repeats, list(seq)
 
 
-def _quality_key(length, even, n_noop, len_floor):
-    """(-max(len, floor), even, -n_noop). Floor 0 leaves length raw.
-    A floor of 3 scores length 1 and 2 as 3, on both sides."""
-    return (-max(int(length), int(len_floor)), even, -n_noop)
+def _quality_key(efficiency, total, even, n_noop):
+    """(efficiency, -total, even, -n_noop). Efficiency = repeats per
+    move (float); total = bounty + avg_cost, least wins so negated;
+    even = color evenness; n_noop = distinct no-op count. Efficiency
+    and total are rounded to 6 decimals, as evenness is, so float
+    noise creates no false winners. No length term: there is no
+    length cap and no shortness bonus (Adrian, 2026-11-14, plus the
+    Marketplace rig-up)."""
+    return (round(float(efficiency), 6), -round(float(total), 6), even, -n_noop)
+
+
+def _efficiency(repeats, seq):
+    """Repeats per move (float). An empty pick scores 0.0."""
+    return (float(repeats) / len(seq)) if seq else 0.0
 
 
 def _rollout_margins(policy, stats):
@@ -885,7 +895,7 @@ def _shifted_copy(net, shift):
 
 def stage_arena(variants=16, trials=1, seed=11, scale=0.27,
                 live_net=None, live_path=LIVE_NET_PATH,
-                prefix_shift=False, min_len=1, len_floor=0,
+                prefix_shift=False, min_len=1,
                 stop_column=False, stop_eps=0.02, stop_cap_scale=1.0,
                 salt_base=None):
     """Stage one is the live net. It spawns slightly changed copies
@@ -908,19 +918,31 @@ def stage_arena(variants=16, trials=1, seed=11, scale=0.27,
     "above the live net", which was the ceiling trap: nothing can
     beat 99 repeats, but a compact pick CAN beat the bloated 99
     winner on quality); (4) it passes fit-back. Ranking among
-    eligible variants is by the QUALITY key (-len(seq), even,
-    -n_noop), where even is the color evenness of the pick (1 =
-    perfectly even mix, 0 = one color) and n_noop is the number of
-    distinct no-op moves in the pick (a move that runs but never
-    CHANGES the tree -- the Batch 5 no-op, Adrian's call
-    2026-11-13: the no-op moved from fit-back into the tournament).
-    Shortest pick first, then most even color spread, then fewest
-    no-ops. REPEATS DO NOT APPEAR IN THE RANKING KEY AT ALL -- a
-    2-move 60-repeat pick beats a 5-move 99-repeat pick outright.
-    A pick with a no-op can still win outright if it is shorter or
-    more even -- the no-op is a ranking penalty, not a block. A tie
-    on the full quality key (same length AND same evenness AND same
-    no-op count) goes to the race, as before.
+    eligible variants is by the QUALITY key (efficiency, -total,
+    even, -n_noop), where efficiency is repeats per move, total is
+    bounty + avg_cost from the arena's Marketplace (least total
+    wins), even is the color evenness of the pick (1 = perfectly
+    even mix, 0 = one color) and n_noop is the number of distinct
+    no-op moves in the pick (a move that runs but never CHANGES the
+    tree -- the Batch 5 no-op, Adrian's call 2026-11-13: the no-op
+    moved from fit-back into the tournament). Most repeats per move
+    first, then cheapest total, then most even color spread, then
+    fewest no-ops. There is no length term: no length cap, no
+    shortness bonus (Adrian, 2026-11-14). A pick with a no-op can
+    still win outright if it is more efficient or cheaper -- the
+    no-op is a ranking penalty, not a block. A tie on the full
+    quality key (same efficiency AND same total AND same evenness
+    AND same no-op count) goes to the race, as before.
+
+    MARKETPLACE (Adrian, 2026-11-14): one fresh Marketplace per
+    stage_arena call, so prices reset each run and there is no
+    runaway inflation. Each pick's moves are recorded (usage up,
+    price up 0.2/use from base 1.0) BEFORE its avg_cost is computed
+    (the candidate's own usage counts, Engine A convention).
+    Bounty is total_bounty_6 across the 8 gate probes. Total =
+    bounty + avg_cost; profit = bounty - avg_cost. The market
+    numbers are recorded on every variant row and on the live net
+    and floor for reporting.
 
     After a winner passes fit-back, its pick is pruned by one move
     (macro_leave, Adrian's call 2026-11-13): the recorded pick
@@ -936,6 +958,8 @@ def stage_arena(variants=16, trials=1, seed=11, scale=0.27,
     from run_design_b import build_probes
     from layer1_repeat_round import color_evenness
     from fitback_pick import count_noops
+    from abc_tournament import evaluate_candidate
+    from marketplace import Marketplace
 
     # Mutation-rate bar (keep in sync with _score_picker and
     # layer1_repeat_round.py:35): slope >= 0.50, i.e. repeats >= 50
@@ -945,21 +969,48 @@ def stage_arena(variants=16, trials=1, seed=11, scale=0.27,
 
     probes = build_probes()
     parent = tuple(SEED_M0)
+    # One fresh Marketplace per arena call: prices reset each run,
+    # so there is no runaway inflation (Adrian, 2026-11-14).
+    market = Marketplace()
+
+    def _market(seq, record=True):
+        """Bounty / avg_cost / total / profit for a pick, via the
+        arena's Marketplace. Records the pick's moves BEFORE pricing
+        (the candidate's own usage counts, Engine A convention).
+        Prefix/stop-column entries pass record=False: their moves
+        were already recorded as part of the parent variant, and
+        recording them again would double-count usage."""
+        bounty = float(evaluate_candidate(seq, probes)["total_bounty_6"])
+        if record:
+            market.record(seq)
+        avg_cost = market.avg_cost(seq)
+        total = bounty + avg_cost
+        return bounty, avg_cost, total, bounty - avg_cost
+
     live = live_net if live_net is not None else MovePickerPolicy(seed=seed)
     last, last_scores, last_seq = _stage_ones(live, parent, probes, trials, seed)
     floor, floor_scores, floor_seq = _stage_ones(
         UniformMovePolicy(), parent, probes, trials, seed + 100)
     # Color evenness of the floor / live picks (Adrian's call,
-    # 2026-11-13): the second quality-key element. Rounded to 6
+    # 2026-11-13): the third quality-key element. Rounded to 6
     # decimals, as pick_most_even does, so float noise creates no
-    # false winners. The third quality-key element is -n_noop
+    # false winners. The fourth quality-key element is -n_noop
     # (Adrian's call, 2026-11-13): the no-op count, via the shared
     # count_noops helper, so the arena and fit-back detect no-ops
-    # the same way. Fewest no-ops wins a length-and-evenness tie.
+    # the same way. Fewest no-ops wins an efficiency-total-evenness
+    # tie. The first two elements are efficiency (repeats per move)
+    # and -total (least total wins) from the Marketplace.
     floor_even = round(color_evenness(floor_seq)[0], 6)
     last_even = round(color_evenness(last_seq)[0], 6)
     last_noop = count_noops(last_seq, probes)
-    last_qkey = _quality_key(len(last_seq), last_even, last_noop, len_floor)
+    # Market numbers for the live net and the floor, recorded in
+    # that order so the comparison is consistent. The live net's
+    # total feeds its quality key; the floor's is reporting only
+    # (the floor is a repeats gate, not a ranking).
+    last_bounty, last_avg_cost, last_total, last_profit = _market(last_seq)
+    floor_bounty, floor_avg_cost, floor_total, floor_profit = _market(floor_seq)
+    last_qkey = _quality_key(_efficiency(last, last_seq), last_total,
+                             last_even, last_noop)
     rows = []
     variant_nets = {}
     # Fresh salts when the column edit is on: seed * 10000 + i, so
@@ -971,14 +1022,17 @@ def stage_arena(variants=16, trials=1, seed=11, scale=0.27,
         best, scores, seq = _stage_ones(
             variant, parent, probes, trials, seed + 200 + i * 10)
         variant_nets[i + 1] = variant
-        # QUALITY key (Adrian's call, 2026-11-13): rank by quality
-        # only -- shortest pick first, then most even color spread,
-        # then fewest no-ops. Repeats do NOT rank; they gate (bar +
-        # floor, below). A pick with a no-op can still win outright
-        # if it is shorter or more even.
+        # QUALITY key (Adrian's call, 2026-11-13, revised 2026-11-14
+        # with the Marketplace rig-up): rank by efficiency (repeats
+        # per move), then least total (bounty + avg_cost), then most
+        # even color spread, then fewest no-ops. Repeats DO rank now,
+        # but only per move -- a longer pick must earn its length. A
+        # pick with a no-op can still win outright if it is more
+        # efficient or cheaper.
         even = round(color_evenness(seq)[0], 6)
         n_noop = count_noops(seq, probes)
-        qkey = _quality_key(len(seq), even, n_noop, len_floor)
+        bounty, avg_cost, total, profit = _market(seq)
+        qkey = _quality_key(_efficiency(best, seq), total, even, n_noop)
         rows.append({
             "variant": i + 1,
             "delta": delta,
@@ -989,6 +1043,10 @@ def stage_arena(variants=16, trials=1, seed=11, scale=0.27,
             "qkey": qkey,
             "even": even,
             "n_noop": n_noop,
+            "bounty": bounty,
+            "avg_cost": round(avg_cost, 4),
+            "total": round(total, 4),
+            "profit": round(profit, 4),
             "trials": scores,
             # Gate (1): pass the mutation-rate bar.
             # Gate (2): beat the random floor on REPEATS.
@@ -1055,18 +1113,29 @@ def stage_arena(variants=16, trials=1, seed=11, scale=0.27,
                 }
                 # Nothing shorter than the floor, and nothing that
                 # cannot beat the live key even with zero no-ops,
-                # is worth a sandbox.
-                optimistic = _quality_key(length, even, 0, len_floor)
+                # is worth a sandbox. The optimistic bound uses the
+                # best possible efficiency (all N_SEQUENCES repeats
+                # over this length) and the cheapest possible total
+                # (bounty >= 0, avg_cost >= base 1.0).
+                optimistic = _quality_key(_N / float(length), 1.0, even, 0)
                 if length < min_len or optimistic <= last_qkey:
                     entry.update(best=None, slope=None, bar_pass=False,
                                  n_noop=None, qkey=optimistic, key=optimistic,
+                                 bounty=None, avg_cost=None, total=None,
+                                 profit=None,
                                  above_floor=False, above_live=optimistic > last_qkey,
                                  fitback=None)
                     prefix_log.append(entry)
                     continue
                 repeats, _ = _score_seq(prefix, probes)
                 n_noop = count_noops(prefix, probes)
-                qkey = _quality_key(length, even, n_noop, len_floor)
+                # Prefix market numbers: bounty from a fresh evaluate,
+                # avg_cost from current prices WITHOUT recording (the
+                # parent variant's moves were already recorded).
+                p_bounty, p_avg_cost, p_total, p_profit = _market(
+                    prefix, record=False)
+                qkey = _quality_key(_efficiency(repeats, prefix), p_total,
+                                    even, n_noop)
                 bar_pass = repeats >= bar_min
                 above_floor = repeats > floor
                 above_live = qkey > last_qkey
@@ -1081,6 +1150,10 @@ def stage_arena(variants=16, trials=1, seed=11, scale=0.27,
                     n_noop=n_noop,
                     qkey=qkey,
                     key=qkey,
+                    bounty=p_bounty,
+                    avg_cost=round(p_avg_cost, 4),
+                    total=round(p_total, 4),
+                    profit=round(p_profit, 4),
                     above_floor=above_floor,
                     above_live=above_live,
                     fitback=fb,
@@ -1114,7 +1187,9 @@ def stage_arena(variants=16, trials=1, seed=11, scale=0.27,
                     continue
                 prefix = list(full[:length])
                 even = round(color_evenness(prefix)[0], 6)
-                optimistic = _quality_key(length, even, 0, len_floor)
+                # Optimistic bound (as in the prefix path): best
+                # possible efficiency and cheapest possible total.
+                optimistic = _quality_key(_N / float(length), 1.0, even, 0)
                 entry = {
                     "variant": row["variant"],
                     "kind": "stop_column",
@@ -1127,13 +1202,20 @@ def stage_arena(variants=16, trials=1, seed=11, scale=0.27,
                 if length < min_len or optimistic <= last_qkey:
                     entry.update(best=None, slope=None, bar_pass=False,
                                  n_noop=None, qkey=optimistic, key=optimistic,
+                                 bounty=None, avg_cost=None, total=None,
+                                 profit=None,
                                  above_floor=False, above_live=False,
                                  fitback=None, d_norm=None, capped=None)
                     stop_log.append(entry)
                     continue
                 repeats, _ = _score_seq(prefix, probes)
                 n_noop = count_noops(prefix, probes)
-                qkey = _quality_key(length, even, n_noop, len_floor)
+                # Market numbers without recording (parent variant's
+                # moves were already recorded).
+                p_bounty, p_avg_cost, p_total, p_profit = _market(
+                    prefix, record=False)
+                qkey = _quality_key(_efficiency(repeats, prefix), p_total,
+                                    even, n_noop)
                 bar_pass = repeats >= bar_min
                 above_floor = repeats > floor
                 above_live = qkey > last_qkey
@@ -1201,6 +1283,10 @@ def stage_arena(variants=16, trials=1, seed=11, scale=0.27,
                     n_noop=n_noop,
                     qkey=qkey,
                     key=qkey,
+                    bounty=p_bounty,
+                    avg_cost=round(p_avg_cost, 4),
+                    total=round(p_total, 4),
+                    profit=round(p_profit, 4),
                     above_floor=above_floor,
                     above_live=above_live,
                     fitback=fb,
@@ -1358,6 +1444,15 @@ def stage_arena(variants=16, trials=1, seed=11, scale=0.27,
         "last_even": last_even,
         "last_noop": last_noop,
         "last_qkey": last_qkey,
+        "last_bounty": last_bounty,
+        "last_avg_cost": round(last_avg_cost, 4),
+        "last_total": round(last_total, 4),
+        "last_profit": round(last_profit, 4),
+        "floor_bounty": floor_bounty,
+        "floor_avg_cost": round(floor_avg_cost, 4),
+        "floor_total": round(floor_total, 4),
+        "floor_profit": round(floor_profit, 4),
+        "market_snapshot": market.snapshot(),
         "bar_min": bar_min,
         "variants": rows,
         "written": written,
@@ -1372,7 +1467,6 @@ def stage_arena(variants=16, trials=1, seed=11, scale=0.27,
         "live_net_path": live_path,
         "prefix_shift": prefix_shift,
         "min_len": min_len,
-        "len_floor": len_floor,
         "stop_column": stop_column,
         "prefix_log": prefix_log,
         "stop_log": stop_log,
