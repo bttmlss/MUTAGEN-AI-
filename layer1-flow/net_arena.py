@@ -1090,7 +1090,11 @@ def stage_arena(variants=16, trials=1, seed=11, scale=0.27,
     live net's quality key -- this REPLACES the old repeat-based
     "above the live net", which was the ceiling trap: nothing can
     beat 99 repeats, but a compact pick CAN beat the bloated 99
-    winner on quality); (4) it passes fit-back. Ranking among
+    winner on quality); (4) it passes fit-back -- checked during
+    the tournament, a PRE-champion filter (Adrian, 2026-11-15):
+    a pick that fails fit-back can never be named champion, so
+    the write-back is blocked before the champion is named; the
+    fourth write-back condition below is a safety net. Ranking among
     eligible variants is by the QUALITY key (efficiency, -total,
     even, -n_noop), where efficiency is repeats per move, total is
     bounty + avg_cost from the arena's Marketplace (least total
@@ -1206,12 +1210,27 @@ def stage_arena(variants=16, trials=1, seed=11, scale=0.27,
         n_noop = count_noops(seq, probes)
         bounty, avg_cost, total, profit = _market(seq)
         qkey = _quality_key(_efficiency(best, seq), total, even, n_noop)
+        bar_pass = best >= bar_min
+        above_floor = best > floor
+        above_live = qkey > last_qkey
+        # Pre-champion fit-back (Adrian, 2026-11-15): the
+        # inception-sandbox variants are fit-backed during the
+        # tournament, under the same condition as the prefix check
+        # (bar + floor + live). A row that fails fit-back can never
+        # be named champion -- the write-back is blocked before the
+        # champion is named, not after. Rows that fail bar/floor/
+        # live are never checked (already ineligible on those
+        # grounds).
+        fb = None
+        if bar_pass and above_floor and above_live:
+            verdict, reason, _rep = _fitback_check(list(seq), probes)
+            fb = {"verdict": verdict, "reason": reason}
         rows.append({
             "variant": i + 1,
             "delta": delta,
             "best": best,
             "slope": round(best / float(N_SEQUENCES), 4),
-            "bar_pass": best >= bar_min,
+            "bar_pass": bar_pass,
             "key": qkey,
             "qkey": qkey,
             "even": even,
@@ -1225,8 +1244,9 @@ def stage_arena(variants=16, trials=1, seed=11, scale=0.27,
             # Gate (1): pass the mutation-rate bar.
             # Gate (2): beat the random floor on REPEATS.
             # Gate (3): beat the live net on QUALITY (not repeats).
-            "above_floor": best > floor,
-            "above_live": qkey > last_qkey,
+            "above_floor": above_floor,
+            "above_live": above_live,
+            "fitback": fb,
             "seq": seq,
         })
     # Prefix candidates (opt-in). For each variant, every length L
@@ -1471,14 +1491,18 @@ def stage_arena(variants=16, trials=1, seed=11, scale=0.27,
                 if verified:
                     rows.append(entry)
                 stop_log.append(entry)
-    # Eligibility: ALL of the gate must hold (fit-back, the fourth
-    # condition, is checked on the winner below, as before).
-    # A prefix is fit-backed before it can enter, because the shift
-    # is only worth writing if that prefix already plugs in.
+    # Eligibility: ALL of the gate must hold. Fit-back is a
+    # PRE-champion filter (Adrian, 2026-11-15): every row must
+    # already carry a fit-back PASS to enter, not just prefix /
+    # stop_column rows. A row that fails fit-back can never be
+    # named champion -- the write-back is blocked before the
+    # champion is named, not after. Rows that failed bar/floor/
+    # live were never fit-backed (already ineligible on those
+    # grounds), so requiring a recorded PASS here only affects
+    # rows that passed bar/floor/live. The fourth write-back
+    # condition below stays as a safety net.
     # min_len is the length floor: a shorter pick cannot win.
     def _already_fit(r):
-        if r.get("kind") not in ("prefix", "stop_column"):
-            return True
         fb = r.get("fitback")
         return bool(fb) and fb.get("verdict") == "PASS"
 
