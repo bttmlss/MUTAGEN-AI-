@@ -25,7 +25,8 @@ from run_design_b import build_probes
 OUT_PATH = "layer1_sweep_results.json"
 
 
-def run_sweep(generations=30, scale=0.27):
+def run_sweep(generations=30, scale=0.27, stop_column=False,
+              stop_cap_scale=1.0):
     probes = build_probes()
     parent = tuple(SEED_M0)
     t0 = time.perf_counter()
@@ -51,8 +52,9 @@ def run_sweep(generations=30, scale=0.27):
     gens = []
     for gen in range(generations):
         seed = 11 + gen
-        arena = stage_arena(variants=16, trials=3, seed=seed, scale=scale,
-                            live_net=live_net)
+        arena = stage_arena(variants=16, trials=1, seed=seed, scale=scale,
+                            live_net=live_net, stop_column=stop_column,
+                            stop_cap_scale=stop_cap_scale)
         # stage_arena mutates the passed live net in place on a win and
         # saves it, so the same object carries the evolution forward.
         # What does the live net pick greedily now?

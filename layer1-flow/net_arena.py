@@ -560,7 +560,12 @@ def _nudge(net, salt, scale=0.27):
 def _stage_ones(policy, parent, probes, trials, seed):
     """One net runs several stage-one tournaments. Each tournament
     is the net picking a mutation and that mutation being scored.
-    The net's score is its best mutation."""
+    The net's score is its best mutation.
+    NOTE (2026-11-14): the trials are byte-identical -- the pick is
+    greedy (RNG never affects it) and sandbox_rate re-seeds to 7 --
+    so trials=1 gives the same result as trials=3. The default is 1;
+    the trials param is kept so scripted tests can still pass any
+    count. Reporting lists ("trials") are 1-element now."""
     best = -1
     best_seq = None
     scores = []
@@ -604,8 +609,285 @@ def _macro_prune(seq, probes):
                          "path": why}
 
 
-def stage_arena(variants=16, trials=3, seed=11, scale=0.27,
-                live_net=None, live_path=LIVE_NET_PATH):
+def _score_seq(seq, probes):
+    """Repeat count of a given pick. Same bar as _score_picker:
+    0 when the pick never runs or its slope is under 0.50."""
+    from inception_rate import sandbox_rate, N_SEQUENCES
+    _distinct, detail = sandbox_rate(tuple(seq), probes)
+    repeats = sum(1 for x in detail if x["status"] == "copy")
+    ran = sum(1 for x in detail if x["gate_pass"])
+    slope = repeats / float(N_SEQUENCES)
+    if ran == 0 or slope < 0.50:
+        return 0, list(seq)
+    return repeats, list(seq)
+
+
+def _quality_key(length, even, n_noop, len_floor):
+    """(-max(len, floor), even, -n_noop). Floor 0 leaves length raw.
+    A floor of 3 scores length 1 and 2 as 3, on both sides."""
+    return (-max(int(length), int(len_floor)), even, -n_noop)
+
+
+def _rollout_margins(policy, stats):
+    """Greedy algebra rollout plus STOP gaps at every step.
+
+    gaps[t] is (best non-STOP logit - STOP logit). Positive means a
+    move leads STOP; negative means STOP is already winning. The old
+    win-minus-STOP margin is 0 whenever STOP is the argmax, which
+    hides how far ahead it is. Returns (sequence, gaps).
+    """
+    from net_picks_move import MAX_LEN, STOP_IDX, VOCAB, state_features
+    from inception_rate import YARDSTICK
+    wrapped = _algebra_only(policy)
+    partial = []
+    gaps = {}
+    for t in range(MAX_LEN):
+        state = state_features(partial, YARDSTICK, stats, MAX_LEN)
+        _, logits = policy._forward(np.asarray(state, dtype=float))
+        logits = np.asarray(logits, dtype=float)
+        nonstop = logits.copy()
+        nonstop[STOP_IDX] = -np.inf
+        gaps[t] = float(np.max(nonstop) - logits[STOP_IDX])
+        action = int(wrapped.pick(state, None, greedy=True))
+        if t == 0 and action == STOP_IDX:
+            masked = logits.copy()
+            masked[STOP_IDX] = -np.inf
+            action = int(np.argmax(masked))
+        if action == STOP_IDX:
+            break
+        partial.append(VOCAB[action])
+    return tuple(partial), gaps
+
+
+def _prefix_windows(gaps):
+    """Finite and unbounded stop-windows along one rollout.
+
+    gaps[t] is how far the best move leads STOP. The net emits length
+    L iff a STOP bias lands in (gap_L, min(gap_1 .. gap_{L-1})],
+    because that is the shift that makes STOP win at L and not
+    earlier. Length 1 has no earlier gap, so its window is
+    (gap_1, +inf) and has no midpoint.
+    """
+    from net_picks_move import MAX_LEN
+    found = []
+    for length in range(1, MAX_LEN):
+        if length not in gaps:
+            continue
+        earlier = [gaps[t] for t in range(1, length)]
+        lo = gaps[length]
+        hi = min(earlier) if earlier else float("inf")
+        # STOP wins at L only when the shift exceeds gap_L. A
+        # negative gap means STOP already wins there with no shift.
+        if not (lo < hi):
+            continue
+        found.append((length, lo, hi))
+    return found
+
+
+def _forced_prefix(policy, stats, n=3):
+    """First n greedy moves with STOP masked. Used to read the
+    move the net would take past an early stop."""
+    from net_picks_move import MAX_LEN, STOP_IDX, VOCAB, state_features
+    from inception_rate import YARDSTICK
+    partial = []
+    for _t in range(n):
+        state = state_features(partial, YARDSTICK, stats, MAX_LEN)
+        _, logits = policy._forward(np.asarray(state, dtype=float))
+        logits = np.asarray(logits, dtype=float).copy()
+        logits[STOP_IDX] = -np.inf
+        partial.append(VOCAB[int(np.argmax(logits))])
+    return tuple(partial)
+
+
+def _legal_names(trees):
+    """Move names that can start on at least one probe tree."""
+    from net_picks_move import VOCAB
+    from fastmoves import _actions_tuple, MOVE_REQ_MASK
+    from moves import expand_sequence
+    ok = set()
+    for name in VOCAB:
+        first = expand_sequence([name])[0]
+        for tree in trees.values():
+            req = MOVE_REQ_MASK.get(first, 0)
+            if req and not (tree._mask & req):
+                continue
+            if _actions_tuple(tree, first):
+                ok.add(name)
+                break
+    return ok
+
+
+def _probe_trees(partial, probes):
+    import random
+    from fastmoves import apply_sequence_fast
+    from run_design_b import PROBE_TEST_SEEDS
+    from abc_tournament import GATE_PROBES
+    out = {}
+    for pname in GATE_PROBES:
+        tr = apply_sequence_fast(
+            probes[pname].equation, list(partial),
+            random.Random(PROBE_TEST_SEEDS[pname]))
+        out[pname] = tr["states"][-1]
+    return out
+
+
+def _masked_rollout(policy, stats, probes):
+    """Greedy rollout with dead moves masked. STOP stays masked at
+    step 0. Returns the move list the masked decoder emits."""
+    from net_picks_move import MAX_LEN, STOP_IDX, VOCAB, state_features
+    from inception_rate import YARDSTICK
+    partial = []
+    for t in range(MAX_LEN):
+        state = np.asarray(
+            state_features(partial, YARDSTICK, stats, MAX_LEN), dtype=float)
+        _, logits = policy._forward(state)
+        logits = np.asarray(logits, dtype=float).copy()
+        ok = _legal_names(_probe_trees(partial, probes))
+        for i, name in enumerate(VOCAB):
+            if name not in ok:
+                logits[i] = -1e9
+        if t == 0:
+            logits[STOP_IDX] = -1e9
+        action = int(np.argmax(logits))
+        if action == STOP_IDX:
+            break
+        partial.append(VOCAB[action])
+    return partial
+
+
+def _measure_prefix(policy, prefix, stats, probes):
+    """Hidden state and legal gap after each move of a forced prefix.
+
+    gap = best legal non-STOP logit minus the STOP logit, under the
+    same mask the decoder uses. Returns (hs, gaps) for steps 1..L.
+    """
+    from net_picks_move import MAX_LEN, STOP_IDX, VOCAB, state_features
+    from inception_rate import YARDSTICK
+    hs, gaps = [], []
+    for k in range(1, len(prefix) + 1):
+        partial = list(prefix[:k])
+        state = np.asarray(
+            state_features(partial, YARDSTICK, stats, MAX_LEN), dtype=float)
+        h, logits = policy._forward(state)
+        logits = np.asarray(logits, dtype=float)
+        ok = _legal_names(_probe_trees(partial, probes))
+        masked = logits.copy()
+        for i, name in enumerate(VOCAB):
+            if name not in ok:
+                masked[i] = -1e9
+        masked[STOP_IDX] = -1e9
+        best = int(np.argmax(masked))
+        hs.append(np.asarray(h, dtype=float))
+        gaps.append(float(logits[best] - logits[STOP_IDX]))
+    return hs, gaps
+
+
+def _measure_prefix_raw(policy, prefix, stats):
+    """Hidden state and RAW gap after each move of a forced prefix.
+
+    Change A (2026-11-14, Claude's diagnosis, verified): the gaps are
+    against the best RAW non-STOP logit -- no legality mask. The old
+    _measure_prefix measured gaps under the legality mask (best LEGAL
+    move), but the guard requires the RAW algebra-only rollout to
+    emit the prefix, and the raw rollout does not know about
+    legality. So an illegal move could outscore STOP in the raw
+    decode and the edit never verified (fresh net: raw == masked
+    prefix only 14% of the time). The gap must be against the best
+    raw non-STOP logit, which may be an illegal move. Returns
+    (hs, gaps, bests) for steps 1..L, where bests[i] is the argmax
+    non-STOP move name at the state after prefix[:i+1].
+    """
+    from net_picks_move import MAX_LEN, STOP_IDX, VOCAB, state_features
+    from inception_rate import YARDSTICK
+    hs, gaps, bests = [], [], []
+    for k in range(1, len(prefix) + 1):
+        partial = list(prefix[:k])
+        state = np.asarray(
+            state_features(partial, YARDSTICK, stats, MAX_LEN), dtype=float)
+        h, logits = policy._forward(state)
+        logits = np.asarray(logits, dtype=float)
+        nonstop = logits.copy()
+        nonstop[STOP_IDX] = -np.inf
+        best = int(np.argmax(nonstop))
+        hs.append(np.asarray(h, dtype=float))
+        gaps.append(float(logits[best] - logits[STOP_IDX]))
+        bests.append(VOCAB[best])
+    return hs, gaps, bests
+
+
+def _solve_stop_column(hs, gaps, eps):
+    """Min-norm d on the STOP column, active-set version (Change B).
+
+    Constrain ONLY the last step to be a win (d.h_L = gap_L + eps).
+    The earlier steps are inequalities (d.h_k < gap_k, STOP stays
+    below the best), not exact targets -- the old code forced STOP
+    to sit exactly eps below the best at EVERY earlier step, which
+    dragged STOP up at every step and inflated the norm (a norm-101
+    case on the fresh net). After solving with only the last step
+    constrained, check the earlier steps; if any is violated (STOP
+    would win there and stop too early), add just that step as an
+    equality (d.h_k = gap_k - eps) and re-solve. Repeat until all
+    earlier steps satisfy the inequality or all steps are
+    constrained. Closed form d = H^T (HH^T)^{-1} t on the
+    constrained rows. Returns (d, target) or (None, None) if the
+    Gram matrix is singular.
+    """
+    H = np.stack(hs)
+    L = len(gaps)
+    # Constrained rows as (row_index, target). Start with only the
+    # last step (must win).
+    constrained = [(L - 1, gaps[-1] + eps)]
+    while True:
+        idx = [i for i, _ in constrained]
+        t = np.array([v for _, v in constrained], dtype=float)
+        Hc = H[idx]
+        G = Hc @ Hc.T
+        try:
+            d = Hc.T @ np.linalg.solve(G, t)
+        except np.linalg.LinAlgError:
+            return None, t
+        # Check earlier steps as inequalities: need d.h_k < gaps[k]
+        # (margin gaps[k] - d.h_k > 0, STOP below the best).
+        violated = []
+        for k in range(L - 1):
+            if k in idx:
+                continue
+            if gaps[k] - float(H[k] @ d) <= 0:
+                violated.append(k)
+        if not violated:
+            return d, t
+        if len(constrained) >= L:
+            return d, t
+        # Add the most violated step (smallest margin) as an
+        # equality and re-solve.
+        worst = min(violated, key=lambda k: gaps[k] - float(H[k] @ d))
+        constrained.append((worst, gaps[worst] - eps))
+        constrained.sort()
+
+
+def _column_copy(net, d):
+    """Copy of net with W2[:, STOP] shifted by d."""
+    from net_picks_move import STOP_IDX, MovePickerPolicy
+    out = MovePickerPolicy(seed=0)
+    out.params = {k: np.array(v, copy=True) for k, v in net.params.items()}
+    out.params["W2"][:, STOP_IDX] = out.params["W2"][:, STOP_IDX] + d
+    return out
+
+
+def _shifted_copy(net, shift):
+    """Copy of net with b2[STOP] raised by `shift` logits."""
+    from net_picks_move import STOP_IDX, MovePickerPolicy
+    out = MovePickerPolicy(seed=0)
+    out.params = {k: np.array(v, copy=True) for k, v in net.params.items()}
+    out.params["b2"][STOP_IDX] = out.params["b2"][STOP_IDX] + shift
+    return out
+
+
+def stage_arena(variants=16, trials=1, seed=11, scale=0.27,
+                live_net=None, live_path=LIVE_NET_PATH,
+                prefix_shift=False, min_len=1, len_floor=0,
+                stop_column=False, stop_eps=0.02, stop_cap_scale=1.0,
+                salt_base=None):
     """Stage one is the live net. It spawns slightly changed copies
     of itself. Each copy runs several stage-one tournaments. The
     copy that produces the best mutation wins. It is written back
@@ -677,11 +959,15 @@ def stage_arena(variants=16, trials=3, seed=11, scale=0.27,
     floor_even = round(color_evenness(floor_seq)[0], 6)
     last_even = round(color_evenness(last_seq)[0], 6)
     last_noop = count_noops(last_seq, probes)
-    last_qkey = (-len(last_seq), last_even, -last_noop)
+    last_qkey = _quality_key(len(last_seq), last_even, last_noop, len_floor)
     rows = []
     variant_nets = {}
+    # Fresh salts when the column edit is on: seed * 10000 + i, so
+    # generations do not share directions. salt_base overrides.
+    salt0 = (salt_base if salt_base is not None
+             else (seed * 10000 if stop_column else seed + 1000))
     for i in range(variants):
-        variant, delta = _nudge(live, seed + 1000 + i, scale=scale)
+        variant, delta = _nudge(live, salt0 + i, scale=scale)
         best, scores, seq = _stage_ones(
             variant, parent, probes, trials, seed + 200 + i * 10)
         variant_nets[i + 1] = variant
@@ -692,7 +978,7 @@ def stage_arena(variants=16, trials=3, seed=11, scale=0.27,
         # if it is shorter or more even.
         even = round(color_evenness(seq)[0], 6)
         n_noop = count_noops(seq, probes)
-        qkey = (-len(seq), even, -n_noop)
+        qkey = _quality_key(len(seq), even, n_noop, len_floor)
         rows.append({
             "variant": i + 1,
             "delta": delta,
@@ -711,10 +997,236 @@ def stage_arena(variants=16, trials=3, seed=11, scale=0.27,
             "above_live": qkey > last_qkey,
             "seq": seq,
         })
+    # Prefix candidates (opt-in). For each variant, every length L
+    # whose STOP window is non-empty is a candidate: the L-prefix of
+    # that variant's greedy pick. A window is installable only when
+    # it is finite, because the write-back is the midpoint of the
+    # window — length 1 is (m_1, +inf) and has no midpoint, so it is
+    # logged and cannot be written. Sandbox, fit-back, and the
+    # quality key are the existing ones. min_len drops shorter
+    # candidates before they can win (the length floor).
+    prefix_log = []
+    diag = []
+    live_len3 = None
+    if prefix_shift:
+        from net_picks_move import base_stats_of
+        from inception_rate import N_SEQUENCES as _N
+        stats = base_stats_of(parent, probes)
+        live_seq_now, live_gaps = _rollout_margins(live, stats)
+        live_forced = list(_forced_prefix(live, stats, 3))
+        live_fb = _fitback_check(live_forced, probes)
+        live_len3 = {
+            "seq": live_forced,
+            "third": live_forced[2],
+            "fitback": {"verdict": live_fb[0], "reason": live_fb[1]},
+            "step1_gap": live_gaps.get(1),
+            "greedy_len": len(live_seq_now),
+        }
+        for row in list(rows):
+            policy = variant_nets[row["variant"]]
+            full, gaps = _rollout_margins(policy, stats)
+            forced = list(_forced_prefix(policy, stats, 3))
+            fb3 = _fitback_check(forced, probes)
+            diag.append({
+                "variant": row["variant"],
+                "step1_gap": gaps.get(1),
+                "greedy_len": len(full),
+                "greedy": list(full),
+                "len3": forced,
+                "third": forced[2],
+                "len3_fitback": {"verdict": fb3[0], "reason": fb3[1]},
+            })
+            for length, lo, hi in _prefix_windows(gaps):
+                finite = hi < float("inf")
+                prefix = list(full[:length])
+                even = round(color_evenness(prefix)[0], 6)
+                shift = (0.5 * (lo + hi)) if finite else None
+                entry = {
+                    "variant": row["variant"],
+                    "kind": "prefix",
+                    "delta": row["delta"],
+                    "seq": prefix,
+                    "full_seq": list(full),
+                    "window": [lo, None if not finite else hi],
+                    "shift": None if shift is None else round(shift, 6),
+                    "installable": finite,
+                    "even": even,
+                    "trials": None,
+                }
+                # Nothing shorter than the floor, and nothing that
+                # cannot beat the live key even with zero no-ops,
+                # is worth a sandbox.
+                optimistic = _quality_key(length, even, 0, len_floor)
+                if length < min_len or optimistic <= last_qkey:
+                    entry.update(best=None, slope=None, bar_pass=False,
+                                 n_noop=None, qkey=optimistic, key=optimistic,
+                                 above_floor=False, above_live=optimistic > last_qkey,
+                                 fitback=None)
+                    prefix_log.append(entry)
+                    continue
+                repeats, _ = _score_seq(prefix, probes)
+                n_noop = count_noops(prefix, probes)
+                qkey = _quality_key(length, even, n_noop, len_floor)
+                bar_pass = repeats >= bar_min
+                above_floor = repeats > floor
+                above_live = qkey > last_qkey
+                fb = None
+                if bar_pass and above_floor and above_live and finite:
+                    verdict, reason, _rep = _fitback_check(prefix, probes)
+                    fb = {"verdict": verdict, "reason": reason}
+                entry.update(
+                    best=repeats,
+                    slope=round(repeats / float(_N), 4),
+                    bar_pass=bar_pass,
+                    n_noop=n_noop,
+                    qkey=qkey,
+                    key=qkey,
+                    above_floor=above_floor,
+                    above_live=above_live,
+                    fitback=fb,
+                )
+                # Uninstallable prefixes stay in the log only.
+                if finite:
+                    rows.append(entry)
+                prefix_log.append(entry)
+    # State-dependent STOP column (opt-in). For each variant, take
+    # the masked rollout and try length 3 and 4 prefixes that clear
+    # the gate, fit-back, and the clamped key. Instead of a flat
+    # bias window, solve for the min-norm change d to W2[:, STOP]
+    # that stops at exactly that length. Write back only when the
+    # re-decode under the same mask emits exactly the prefix, and
+    # only when |d| is within 0.27 of the column norm.
+    stop_log = []
+    column_nets = {}
+    if stop_column:
+        from net_picks_move import base_stats_of, STOP_IDX
+        from inception_rate import N_SEQUENCES as _N
+        stats = base_stats_of(parent, probes)
+        for row in list(rows):
+            policy = variant_nets[row["variant"]]
+            # Change A: the prefix comes from the RAW algebra-only
+            # greedy rollout, not the masked rollout. The solver and
+            # the guard must compete against the same moves.
+            full, _raw_gaps = _rollout_margins(policy, stats)
+            full = list(full)
+            for length in (3, 4):
+                if len(full) < length:
+                    continue
+                prefix = list(full[:length])
+                even = round(color_evenness(prefix)[0], 6)
+                optimistic = _quality_key(length, even, 0, len_floor)
+                entry = {
+                    "variant": row["variant"],
+                    "kind": "stop_column",
+                    "delta": row["delta"],
+                    "seq": prefix,
+                    "full_seq": list(full),
+                    "even": even,
+                    "installable": False,
+                }
+                if length < min_len or optimistic <= last_qkey:
+                    entry.update(best=None, slope=None, bar_pass=False,
+                                 n_noop=None, qkey=optimistic, key=optimistic,
+                                 above_floor=False, above_live=False,
+                                 fitback=None, d_norm=None, capped=None)
+                    stop_log.append(entry)
+                    continue
+                repeats, _ = _score_seq(prefix, probes)
+                n_noop = count_noops(prefix, probes)
+                qkey = _quality_key(length, even, n_noop, len_floor)
+                bar_pass = repeats >= bar_min
+                above_floor = repeats > floor
+                above_live = qkey > last_qkey
+                fb = None
+                d_norm = None
+                capped = None
+                verified = False
+                if bar_pass and above_floor and above_live:
+                    verdict, reason, _rep = _fitback_check(prefix, probes)
+                    fb = {"verdict": verdict, "reason": reason}
+                    if verdict == "PASS":
+                        # Change A: gaps against the best RAW non-STOP
+                        # logit (no legality mask). Skip if the raw
+                        # best at an earlier step is not the prefix
+                        # move -- no STOP-column edit can fix that
+                        # (the raw decode would emit a different move
+                        # regardless of STOP).
+                        hs, gaps, bests = _measure_prefix_raw(
+                            policy, prefix, stats)
+                        raw_ok = all(
+                            bests[i] == prefix[i + 1]
+                            for i in range(len(prefix) - 1))
+                        if not raw_ok:
+                            d = None
+                        else:
+                            d, _t = _solve_stop_column(hs, gaps, stop_eps)
+                        if d is not None:
+                            col = policy.params["W2"][:, STOP_IDX]
+                            # CAP (2026-11-14, decoupled from the nudge
+                            # scale): the edit re-aims the STOP column,
+                            # so it is bounded by that column's own norm
+                            # (stop_cap_scale, default 1.0). The old
+                            # 0.27 factor was borrowed from the nudge
+                            # scale, which perturbs the WHOLE net (all
+                            # tensors), not one column — it rejected
+                            # essentially every candidate (typical d
+                            # norm 0.55-0.98 vs cap ~0.28). The real
+                            # guard against a bad edit is the re-decode
+                            # check below (masked AND raw must both emit
+                            # exactly the prefix), not the cap.
+                            cap = stop_cap_scale * float(np.linalg.norm(col))
+                            d_norm = float(np.linalg.norm(d))
+                            capped = d_norm <= cap
+                            if capped:
+                                edited = _column_copy(policy, d)
+                                got = _masked_rollout(edited, stats, probes)
+                                got_raw, _ = _rollout_margins(edited, stats)
+                                verified = (list(got) == prefix
+                                            and list(got_raw) == prefix)
+                                if verified:
+                                    # Keyed by (variant, seq), not
+                                    # variant alone: one variant can
+                                    # verify at both length 3 and 4,
+                                    # and keying by variant alone let
+                                    # the length-4 edit overwrite the
+                                    # length-3 edit, so the winner got
+                                    # the wrong net and emitted len 4.
+                                    column_nets[(row["variant"],
+                                                 tuple(prefix))] = edited
+                                    entry["shift"] = d_norm
+                entry.update(
+                    best=repeats,
+                    slope=round(repeats / float(_N), 4),
+                    bar_pass=bar_pass,
+                    n_noop=n_noop,
+                    qkey=qkey,
+                    key=qkey,
+                    above_floor=above_floor,
+                    above_live=above_live,
+                    fitback=fb,
+                    d_norm=None if d_norm is None else round(d_norm, 4),
+                    capped=capped,
+                    installable=verified,
+                )
+                if verified:
+                    rows.append(entry)
+                stop_log.append(entry)
     # Eligibility: ALL of the gate must hold (fit-back, the fourth
     # condition, is checked on the winner below, as before).
+    # A prefix is fit-backed before it can enter, because the shift
+    # is only worth writing if that prefix already plugs in.
+    # min_len is the length floor: a shorter pick cannot win.
+    def _already_fit(r):
+        if r.get("kind") not in ("prefix", "stop_column"):
+            return True
+        fb = r.get("fitback")
+        return bool(fb) and fb.get("verdict") == "PASS"
+
     eligible = [r for r in rows
-                if r["bar_pass"] and r["above_floor"] and r["above_live"]]
+                if r["bar_pass"] and r["above_floor"] and r["above_live"]
+                and len(r["seq"]) >= min_len
+                and r.get("installable", True)
+                and _already_fit(r)]
     best_qkey = max((r["qkey"] for r in eligible), default=None)
     winners = [r for r in eligible if r["qkey"] == best_qkey]
     race = None
@@ -724,6 +1236,8 @@ def stage_arena(variants=16, trials=3, seed=11, scale=0.27,
     written_seq = None
     winner_even = None
     winner_n_noop = None
+    shift_verified = None
+    shift_applied = None
     if len(winners) == 1:
         # FOURTH condition (Muse, 2026-11-13, Adrian's call): the
         # winner's pick must fit back into the layer-1 flow, not
@@ -737,6 +1251,54 @@ def stage_arena(variants=16, trials=3, seed=11, scale=0.27,
         winner_n_noop = winners[0]["n_noop"]
         if fb_verdict != "PASS":
             written = None
+        elif winners[0].get("kind") == "prefix":
+            # The shift is the whole shortening. macro_leave must not
+            # run: it would record a cut the weights do not emit.
+            # Write back only when the shifted net's greedy pick is
+            # exactly this prefix.
+            written = winners[0]["variant"]
+            shift = winners[0]["shift"]
+            shift_applied = shift
+            win_net = _shifted_copy(variant_nets[written], shift)
+            from net_picks_move import base_stats_of
+            got, _margins = _rollout_margins(
+                win_net, base_stats_of(parent, probes))
+            if list(got) != list(winners[0]["seq"]):
+                written = None
+                written_seq = list(got)
+                shift_verified = False
+            else:
+                written_seq = list(got)
+                shift_verified = True
+                macro_prune = None
+                live.params = {k: v.copy() for k, v in win_net.params.items()}
+                live._m = {k: np.zeros_like(v) for k, v in live.params.items()}
+                live._v = {k: np.zeros_like(v) for k, v in live.params.items()}
+                live._t = 0
+                save_live_net(live, live_path)
+                live_updated = True
+        elif winners[0].get("kind") == "stop_column":
+            # Column edit already verified: the masked re-decode
+            # emits this prefix. macro_leave must not run.
+            # Look up by (variant, seq): the edit that produced
+            # THIS prefix, not whatever length verified last.
+            written = winners[0]["variant"]
+            shift_applied = winners[0].get("d_norm")
+            win_net = column_nets.get(
+                (written, tuple(winners[0]["seq"])))
+            if win_net is None:
+                written = None
+                shift_verified = False
+            else:
+                written_seq = list(winners[0]["seq"])
+                shift_verified = True
+                macro_prune = None
+                live.params = {k: v.copy() for k, v in win_net.params.items()}
+                live._m = {k: np.zeros_like(v) for k, v in live.params.items()}
+                live._v = {k: np.zeros_like(v) for k, v in live.params.items()}
+                live._t = 0
+                save_live_net(live, live_path)
+                live_updated = True
         else:
             # Macro prune (Adrian's call, 2026-11-13): the winner's
             # pick is pruned by one move at write-back. The weights
@@ -808,4 +1370,14 @@ def stage_arena(variants=16, trials=3, seed=11, scale=0.27,
         "live_updated": live_updated,
         "fitback": fitback,
         "live_net_path": live_path,
+        "prefix_shift": prefix_shift,
+        "min_len": min_len,
+        "len_floor": len_floor,
+        "stop_column": stop_column,
+        "prefix_log": prefix_log,
+        "stop_log": stop_log,
+        "diag": diag,
+        "live_len3": live_len3,
+        "shift_applied": shift_applied,
+        "shift_verified": shift_verified,
     }

@@ -30,7 +30,8 @@ from run_design_b import build_probes
 OUT_PATH = "layer1_flow_results.json"
 
 
-def run_flow(rounds=8, variants=16, trials=3, seed=11, scale=0.27):
+def run_flow(rounds=8, variants=16, trials=1, seed=11, scale=0.27,
+             stop_column=False, stop_cap_scale=1.0):
     probes = build_probes()
     t0 = time.perf_counter()
 
@@ -52,7 +53,8 @@ def run_flow(rounds=8, variants=16, trials=3, seed=11, scale=0.27):
     else:
         print("  live net fresh (no save yet)")
     arena = stage_arena(variants=variants, trials=trials, seed=seed, scale=scale,
-                        live_net=live_net)
+                        live_net=live_net, stop_column=stop_column,
+                        stop_cap_scale=stop_cap_scale)
     print(f"  live net last score: {arena['last']}")
     print(f"  random floor: {arena['floor']}")
     print(f"  written back: {arena['written']}")
