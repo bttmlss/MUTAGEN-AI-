@@ -134,9 +134,14 @@ def evaluate_candidate(seq, probes, label="cand"):
     variant = MutationFunction(seq=seq, label=label)
     res = test_on_all(variant, probes)
     final_nodes = {}
+    # Level A (2026-11-14): retain the final trees so results_key can
+    # reuse them instead of re-applying. Additive only; no existing
+    # key is changed, and no caller JSON-serializes this return.
+    final_trees = {}
     for pname in GATE_PROBES:
         tr = variant.apply(probes[pname], random.Random(PROBE_TEST_SEEDS[pname]))
         final_nodes[pname] = int(node_count(tr["states"][-1]))
+        final_trees[pname] = tr["states"][-1]
     size = len(seq) + sum(final_nodes.values())
     return {
         "seq": seq,
@@ -146,6 +151,7 @@ def evaluate_candidate(seq, probes, label="cand"):
         "total_distinct": int(res["total_distinct"]),
         "size": int(size),
         "final_nodes": final_nodes,
+        "final_trees": final_trees,
         "per_probe": res["per_probe"],
     }
 

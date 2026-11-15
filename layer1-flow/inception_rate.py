@@ -45,8 +45,13 @@ BATCH_N = 15              # random search stays small; the budget is the sequenc
 BATCH_SEED = 20261112
 
 
-def results_key(full_seq, probes):
-    """The result of one finished sequence: final tree on each gate probe."""
+def results_key(full_seq, probes, cached_trees=None):
+    """The result of one finished sequence: final tree on each gate probe.
+    Level A (2026-11-14): when cached_trees (evaluate_candidate's
+    final_trees) is given, reuse it instead of re-applying the sequence
+    to all 8 gate probes. Callers without cached trees are unaffected."""
+    if cached_trees is not None:
+        return tuple(repr(cached_trees[p]) for p in GATE_PROBES)
     v = MutationFunction(seq=tuple(full_seq), label="inc")
     out = []
     for p in GATE_PROBES:
@@ -70,7 +75,8 @@ def sandbox_rate(equation, probes, seed=SANDBOX_SEED):
         ev = evaluate_candidate(full, probes, label=f"inc{i}")
         status, counted = "crashed/stalled", False
         if ev["gate_pass"]:
-            key = results_key(full, probes)
+            # Level A: reuse the final trees evaluate_candidate already built.
+            key = results_key(full, probes, cached_trees=ev["final_trees"])
             if key in seen:
                 status = "copy"
             else:
