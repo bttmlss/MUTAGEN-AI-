@@ -1,0 +1,119 @@
+--- /home/hatch/workspace/mutagen-inkling-promote-2026-11-27/setup_inkling_box.sh.orig	2026-11-27 09:52:42.366006048 +0000
++++ /home/hatch/workspace/qwen-prototype/setup_inkling_box.sh	2026-11-27 09:52:54.191051081 +0000
+@@ -9,6 +9,12 @@
+ #       ubuntu@<box-ip>:~/workspace/qwen-prototype/
+ #   rsync -az --info=progress2 ~/workspace/models/inkling-2-mini/ \
+ #       ubuntu@<box-ip>:~/models/inkling-2-mini/
++#   rsync -az --info=progress2 ~/workspace/anchorforge/layer1-flow/ \
++#       ubuntu@<box-ip>:~/probe/layer1-flow/
++# (layer1-flow must be rsynced to ~/probe/layer1-flow: the writer
++# suite reads the live layer1-flow tree from MUTAGEN_LAYER1, whose
++# default is ~/workspace/anchorforge/layer1-flow and does not exist
++# on the box. The script exports MUTAGEN_LAYER1 below.)
+ #   ssh ubuntu@<box-ip> 'bash ~/workspace/qwen-prototype/setup_inkling_box.sh'
+ #
+ # What it does, in order (mirrors the Qwen live-run setup):
+@@ -19,7 +25,7 @@
+ #   3. Runs the writer + harness test suites in the synced code
+ #      (same pre-flight the Qwen runs used: suites ALL PASS).
+ #   4. Starts llama-server with the GGUF (full GPU offload,
+-#      context 32768, chat template from the GGUF) and waits for
++#      context 16384, chat template from the GGUF) and waits for
+ #      /health.
+ #   5. Smoke test: one real chat-completions call through the
+ #      loader (inkling_llama.py) with a trivial prompt.
+@@ -46,7 +52,11 @@
+ MODEL_SHA256="ed38ac618a24ee65142c27073783a80aa3b100546a21212d59690c9081945a9b"
+ CODE_DIR="${CODE_DIR:-$HOME/workspace/qwen-prototype}"
+ PORT="${PORT:-8080}"
+-CTX="${CTX:-32768}"
++# 32k context OOMed on the A10G (24 GB) in the 2026-11-26 proof run:
++# the weights fit, but the compute-buffer cudaMalloc (~3.4 GB) failed.
++# 16k loaded and stayed up. Weights 18.66 GB + KV at 16k + buffers
++# fits; raise CTX only if the box has VRAM to spare.
++CTX="${CTX:-16384}"
+ HOST="${HOST:-127.0.0.1}"
+ 
+ cd "$(dirname "$0")"
+@@ -77,7 +87,26 @@
+ # ---------------------------------------------------------------- 2. llama.cpp
+ build_number() {
+     # "llama-server --version" prints e.g. "version: 12600 (abc123)".
+-    "$1" --version 2>/dev/null | grep -oE '[0-9]{4,}' | head -1
++    # NOTE: it prints to stderr, so capture 2>&1 — discarding stderr
++    # (2>/dev/null) leaves grep with nothing and set -e + pipefail
++    # kills the script right after "llama-server already present".
++    "$1" --version 2>&1 | grep -oE '[0-9]{4,}' | head -1
++}
++
++# The b12600 tarball extracts into a llama-b12600/ subdir, not the
++# top level of $LLAMA_DIR. Hoist the binary up if it landed there.
++hoist_llama_server() {
++    [ -x "$LLAMA_DIR/llama-server" ] && return 0
++    local cand
++    for cand in "$LLAMA_DIR/llama-${LLAMA_VERSION}/llama-server" \
++                "$LLAMA_DIR"/*/llama-server; do
++        if [ -x "$cand" ]; then
++            echo "llama-server found in subdir: $cand; hoisting to $LLAMA_DIR/llama-server"
++            cp "$cand" "$LLAMA_DIR/llama-server"
++            return 0
++        fi
++    done
++    return 1
+ }
+ 
+ install_prebuilt() {
+@@ -91,6 +120,7 @@
+     tar xzf "$asset"
+     rm -f "$asset"
+     cd - >/dev/null
++    hoist_llama_server || return 1
+ }
+ 
+ install_source() {
+@@ -112,7 +142,10 @@
+ if [ -x "$LLAMA_DIR/llama-server" ]; then
+     echo "llama-server already present at $LLAMA_DIR/llama-server"
+ else
+-    install_prebuilt || install_source
++    # A previous run may have extracted the tarball without hoisting.
++    hoist_llama_server \
++        && echo "llama-server hoisted from subdir to $LLAMA_DIR/llama-server" \
++        || install_prebuilt || install_source
+ fi
+ [ -x "$LLAMA_DIR/llama-server" ] || fail "no llama-server binary after install"
+ got=$(build_number "$LLAMA_DIR/llama-server")
+@@ -121,6 +154,18 @@
+     || fail "llama-server build $got is older than the b12600 floor"
+ 
+ # ---------------------------------------------------------------- 3. test suites
++# The writer suite reads the live layer1-flow tree from MUTAGEN_LAYER1
++# (its default, ~/workspace/anchorforge/layer1-flow, does not exist on
++# the box). layer1-flow must be rsynced to ~/probe/layer1-flow first.
++export MUTAGEN_LAYER1="${MUTAGEN_LAYER1:-$HOME/probe/layer1-flow}"
++# DLAMI ships python3 but no `python`, while the spec's test/bench
++# commands call `python` — the harness test step then fails with
++# rc=None. Shim it in ~/.local/bin (Ubuntu login shells add that dir
++# to PATH via ~/.profile, so later writer-loop SSH sessions get it too).
++mkdir -p "$HOME/.local/bin"
++ln -sf "$(command -v python3)" "$HOME/.local/bin/python"
++export PATH="$HOME/.local/bin:$PATH"
++command -v python >/dev/null || fail "python shim missing"
+ echo "running writer + harness suites (pre-flight) ..."
+ cd "$CODE_DIR"
+ python3 test_code_patch_writer.py || fail "writer suite failed"
+@@ -130,9 +175,11 @@
+ 
+ # ---------------------------------------------------------------- 4. start server
+ # VRAM math (A10G, 24 GB): Q4_K_M weights 18.66 GB + KV cache for a
+-# 32k context ~3 GB + CUDA overhead ~1 GB = ~22.5 GB. Tight but it
+-# fits; -ngl 999 offloads as much as fits and spills the rest to CPU
+-# rather than failing outright. If the load spills, lower CTX.
++# 16k context ~1.5 GB + CUDA overhead and compute buffers ~2-3 GB.
++# The earlier 32k estimate (~22.5 GB) was too tight: at -c 32768 the
++# compute-buffer cudaMalloc (~3.4 GB) failed outright on the 2026-11-26
++# proof run, so the default is 16k. -ngl 999 offloads as much as fits
++# and spills the rest to CPU rather than failing outright.
+ if curl -sf "http://$HOST:$PORT/health" >/dev/null 2>&1; then
+     echo "a server is already answering on $HOST:$PORT; reusing it"
+ else

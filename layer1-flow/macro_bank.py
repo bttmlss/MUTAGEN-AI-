@@ -196,7 +196,7 @@ def mint(candidates, probes, bank, born, take=2, shortlist=6, min_fire=0.8):
     scored = []
     for c in pool[:shortlist]:
         v = verify_combo(c, probes)
-        if v["kills"] == 0 and v["fire_rate"] >= min_fire:
+        if v["kills"] == 0 and v["fire_rate"] >= v["min_fire"]:
             scored.append((v["punch"], c, v))
     scored.sort(key=lambda t: (-t[0], t[1]))
     added = []
