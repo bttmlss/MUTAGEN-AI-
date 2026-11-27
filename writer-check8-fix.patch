@@ -1,0 +1,58 @@
+--- a/test_code_patch_writer.py
++++ b/test_code_patch_writer.py
+@@ -20,7 +20,10 @@
+      macro_bank threshold disconnect" against the real Stage 1 code
+      in an isolated copy, stub returns a canned patch for it, the
+      harness verdict is promote (candidate 1.0 vs original 0.0) —
+-     but nothing is written live (the real fix is a later decision).
++     but nothing is written live. The fix itself is live since the
++     Inkling promotion (2026-11-27), so the demo rebuilds the
++     pre-fix baseline from the live file in an isolated copy and
++     proves promotion against that — the live file is only read.
+   9. extract_diff unit checks: prose, fenced diff, trailing prose,
+      broken hunk counts, empty output.
+  10. CLI without --live -> exit 2 with a clear message (no model
+@@ -268,8 +271,25 @@
+ bench_path = os.path.join(demo_dir, "bench_macro.py")
+ with open(bench_path, "w") as f:
+     f.write(DEMO_BENCH)
++with open(os.path.join(LIVE_LAYER1, "macro_bank.py")) as f:
++    mb_orig = f.read()
++FIXED_LINE = '        if v["kills"] == 0 and v["fire_rate"] >= v["min_fire"]:'
++OLD_LINE = '        if v["kills"] == 0 and v["fire_rate"] >= min_fire:'
++NEW_LINE = ('        if v["kills"] == 0 and v["fire_rate"] >= v["min_fire"]:'
++            "  # per-combo threshold from verify_combo, not the scalar")
++# The fix is live, so the demo anchor is the fixed line: rebuild the
++# pre-fix baseline from it in an isolated copy of the real layer1-flow
++# (live files are only read, never written).
++assert FIXED_LINE in mb_orig, "live fix moved — demo baseline cannot be rebuilt"
++mb_buggy = mb_orig.replace(FIXED_LINE, OLD_LINE, 1)
++mb_new = mb_buggy.replace(OLD_LINE, NEW_LINE, 1)
++demo_layer1 = os.path.join(demo_dir, "layer1-flow")
++shutil.copytree(LIVE_LAYER1, demo_layer1,
++                ignore=shutil.ignore_patterns("__pycache__"))
++with open(os.path.join(demo_layer1, "macro_bank.py"), "w") as f:
++    f.write(mb_buggy)
+ demo_spec = {
+-    "targets": [{"root": LIVE_LAYER1, "dest": "layer1-flow"}],
++    "targets": [{"root": demo_layer1, "dest": "layer1-flow"}],
+     "tests": [{"cmd": [sys.executable, "test_lexicon.py"],
+                "cwd": "layer1-flow"}],
+     "benchmark": {"cmd": [sys.executable, bench_path],
+@@ -289,15 +309,8 @@
+            "keep the 0.5 threshold. Keep every existing test passing.",
+     "target_files": ["layer1-flow/macro_bank.py"],
+ }
+-with open(os.path.join(LIVE_LAYER1, "macro_bank.py")) as f:
+-    mb_orig = f.read()
+-OLD_LINE = '        if v["kills"] == 0 and v["fire_rate"] >= min_fire:'
+-NEW_LINE = ('        if v["kills"] == 0 and v["fire_rate"] >= v["min_fire"]:'
+-            "  # per-combo threshold from verify_combo, not the scalar")
+-assert OLD_LINE in mb_orig, "demo patch anchor line moved"
+-mb_new = mb_orig.replace(OLD_LINE, NEW_LINE, 1)
+ demo_diff = "".join(difflib.unified_diff(
+-    mb_orig.splitlines(keepends=True),
++    mb_buggy.splitlines(keepends=True),
+     mb_new.splitlines(keepends=True),
+     fromfile="a/layer1-flow/macro_bank.py",
+     tofile="b/layer1-flow/macro_bank.py"))
